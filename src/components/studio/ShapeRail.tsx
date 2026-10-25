@@ -3,6 +3,8 @@
 import { motion } from "motion/react";
 import { BOARD_LIST } from "@/features/surfboard/presets/boards";
 import { useStudioStore } from "@/stores/studio-store";
+import { useUiStore } from "@/stores/ui-store";
+import { cn } from "@/lib/utils";
 import { BoardGlyph } from "./BoardGlyph";
 import { TimberSwatches } from "./TimberSwatches";
 import { FinishSwatches } from "./FinishSwatches";
@@ -19,9 +21,15 @@ export function ShapeRail() {
   const setBoard = useStudioStore((state) => state.setBoard);
   const setTimber = useStudioStore((state) => state.setTimber);
   const setSurface = useStudioStore((state) => state.setSurface);
+  const dimmed = useUiStore((state) => state.cinematic === "playing");
 
   return (
-    <div className="pointer-events-none absolute inset-y-0 left-5 z-30 hidden items-center lg:flex">
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-y-0 left-5 z-30 hidden items-center transition-opacity duration-500 lg:flex",
+        dimmed && "opacity-25",
+      )}
+    >
       <div className="flex flex-col items-center gap-4">
         <motion.div
           initial={{ opacity: 0, x: -16 }}

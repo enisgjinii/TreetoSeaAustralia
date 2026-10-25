@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useStudioStore } from "@/stores/studio-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { CameraPreset } from "@/features/surfboard/types";
 import { cn } from "@/lib/utils";
 import { ViewGlyph } from "./ViewGlyph";
@@ -19,9 +20,15 @@ const VIEWS: Array<{ id: CameraPreset; label: string }> = [
 export function ViewRail() {
   const view = useStudioStore((state) => state.view);
   const setView = useStudioStore((state) => state.setView);
+  const dimmed = useUiStore((state) => state.cinematic === "playing");
 
   return (
-    <div className="pointer-events-none absolute inset-y-0 right-3 z-30 flex items-center lg:right-5">
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-y-0 right-3 z-30 flex items-center transition-opacity duration-500 lg:right-5",
+        dimmed && "opacity-25",
+      )}
+    >
       <motion.div
         initial={{ opacity: 0, x: 18 }}
         animate={{ opacity: 1, x: 0 }}

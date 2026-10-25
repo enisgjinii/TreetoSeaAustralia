@@ -190,6 +190,7 @@ export function ControlBar({
   const toggleAutoRotate = useStudioStore((state) => state.toggleAutoRotate);
   const sizeCompare = useStudioStore((state) => state.sizeCompare);
   const toggleSizeCompare = useStudioStore((state) => state.toggleSizeCompare);
+  const dimmed = useUiStore((state) => state.cinematic === "playing");
   const setEnquiryOpen = useUiStore((state) => state.setEnquiryOpen);
   const pushToast = useUiStore((state) => state.pushToast);
   const { takeSnapshot } = useStudioActions();
@@ -224,7 +225,10 @@ export function ControlBar({
       initial={{ opacity: 0, y: 22 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 220, damping: 26, delay: 0.4 }}
-      className="stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 lg:bottom-4"
+      className={cn(
+        "stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 transition-opacity duration-500 lg:bottom-4",
+        dimmed && "opacity-25",
+      )}
     >
       <div
         ref={barRef}

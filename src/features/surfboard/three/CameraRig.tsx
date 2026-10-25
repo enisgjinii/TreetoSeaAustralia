@@ -6,6 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { CameraPreset, HotspotId } from "@/features/surfboard/types";
 import { useReducedMotion } from "@/hooks/useThemeMode";
 import { clamp } from "@/lib/utils";
+import { cinematicTime } from "./cinematic";
 
 const zoomListeners = new Set<(factor: number) => void>();
 const resetListeners = new Set<() => void>();
@@ -189,6 +190,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
+      if (cinematicTime() !== null) return;
       flight.current = null;
       dragging.current = true;
       lastPointer.current = { x: event.clientX, y: event.clientY };
@@ -213,10 +215,12 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      if (cinematicTime() !== null) return;
       flight.current = null;
       zoom.current = clamp(zoom.current * (1 + event.deltaY * 0.0011), 0.55, 1.85);
     };
     const onDoubleClick = () => {
+      if (cinematicTime() !== null) return;
       launchFlight();
       dragYaw.current = 0;
       dragPitch.current = 0;
@@ -248,6 +252,12 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
       if (progress >= 1 || reduced) paintStartedAt.current = null;
       else pour = Math.sin(Math.PI * progress);
     }
+
+    // The play experience applies its own gentle dolly over the live framing.
+    const cinema = cinematicTime();
+    const reveal = cinema === null || reduced ? 0 : Math.sin(Math.PI * Math.min(1, cinema / 0.92));
+    const cinemaZoom = 1 - 0.055 * reveal;
+    const cinemaPitch = 0.02 * reveal;
 
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 32;
     const vFov = THREE.MathUtils.degToRad(fov);
@@ -292,7 +302,11 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
       const dolly = reduced ? 0 : 0.16 * swell;
       const bank = reduced ? 0 : 0.03 * swell * Math.sign(turn || 1);
-      place(baseDistance * appliedZoom.current * (1 + dolly), bank, -0.02 * pour);
+      place(
+        baseDistance * appliedZoom.current * (1 + dolly) * cinemaZoom,
+        bank,
+        -0.02 * pour + cinemaPitch,
+      );
 
       if (t >= 1) {
         yaw.current = active.toYaw;
@@ -321,7 +335,11 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     currentTarget.current.lerp(target.current, 1 - Math.exp(-lambda * d));
 
     appliedZoom.current = desiredZoom;
-    place(baseDistance * desiredZoom * (1 + 0.035 * pour), 0, -0.022 * pour);
+    place(
+      baseDistance * desiredZoom * (1 + 0.035 * pour) * cinemaZoom,
+      0,
+      -0.022 * pour + cinemaPitch,
+    );
   });
 
   return null;

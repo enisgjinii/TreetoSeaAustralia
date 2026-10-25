@@ -11,15 +11,19 @@ export interface Toast {
   tone: ToastTone;
 }
 
+export type CinemaState = "idle" | "playing" | "done";
+
 interface UiState {
   enquiryOpen: boolean;
   snapshotOpen: boolean;
   snapshotImage: string | null;
+  cinematic: CinemaState;
   mobileMenuOpen: boolean;
   sheetExpanded: boolean;
   toasts: Toast[];
   setEnquiryOpen: (open: boolean) => void;
   setSnapshotOpen: (open: boolean) => void;
+  setCinematic: (state: CinemaState) => void;
   setSnapshotImage: (image: string | null) => void;
   setMobileMenuOpen: (open: boolean) => void;
   setSheetExpanded: (expanded: boolean) => void;
@@ -33,11 +37,13 @@ export const useUiStore = create<UiState>((set) => ({
   enquiryOpen: false,
   snapshotOpen: false,
   snapshotImage: null,
+  cinematic: "idle",
   mobileMenuOpen: false,
   sheetExpanded: false,
   toasts: [],
   setEnquiryOpen: (open) => set({ enquiryOpen: open }),
   setSnapshotOpen: (open) => set({ snapshotOpen: open }),
+  setCinematic: (cinematic) => set({ cinematic }),
   setSnapshotImage: (image) => set({ snapshotImage: image }),
   setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
   setSheetExpanded: (expanded) => set({ sheetExpanded: expanded }),

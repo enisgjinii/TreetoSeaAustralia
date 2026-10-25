@@ -13,6 +13,7 @@ import { registerHiResFrame } from "@/lib/canvasCapture";
 import { SurfboardModel } from "./SurfboardModel";
 import { CameraRig, paintStageCamera } from "./CameraRig";
 import { SizeAnnotations } from "./SizeAnnotations";
+import { WaterExperience } from "./WaterExperience";
 
 /** Carried under an arm: laid across the frame, deck angled to the camera. */
 const CARRY_POSE = { x: -0.18, y: 0.3, z: -Math.PI / 2 };
@@ -154,6 +155,17 @@ export function StudioScene() {
   const offset = enabled ? (dims.widthM + compareDims.widthM) / 4 + 0.11 : 0;
   const shadowColor = theme === "dark" ? "#050606" : "#4a4033";
 
+  // The splash originates at each board, so it follows whatever layout is live.
+  const emitters = sizeLayout
+    ? sizeLayout.map((entry) => entry.x)
+    : enabled
+      ? [-offset, offset]
+      : [0];
+  const waterWidth = Math.max(
+    1.15,
+    (emitters.length > 1 ? Math.max(...emitters) - Math.min(...emitters) : 0) + 1.6,
+  );
+
   return (
     <>
       <AdaptiveQuality />
@@ -254,6 +266,8 @@ export function StudioScene() {
           selectedLengthIn={config.lengthIn}
         />
       )}
+
+      <WaterExperience emitters={emitters} groundY={-maxLength / 2} width={waterWidth} />
 
       {!held && (
         <>

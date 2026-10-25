@@ -11,6 +11,8 @@ import { StageIntro } from "./StageIntro";
 import { MobileSheet } from "./MobileSheet";
 import { getComparisonConfig } from "@/lib/config";
 import { useStudioStore } from "@/stores/studio-store";
+import { useUiStore } from "@/stores/ui-store";
+import { PlayExperience } from "./PlayExperience";
 import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
@@ -27,6 +29,8 @@ export function StudioStage() {
   const compare = useStudioStore((state) => state.compare);
   const sizeCompare = useStudioStore((state) => state.sizeCompare);
   const setLength = useStudioStore((state) => state.setLength);
+  const cinematic = useUiStore((state) => state.cinematic);
+  const dimmed = cinematic === "playing";
   const stageRef = useRef<HTMLElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -85,7 +89,10 @@ export function StudioStage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             transition={springSettle}
-            className="pointer-events-none absolute inset-x-0 bottom-[148px] z-20 hidden justify-center gap-2 px-4 sm:flex lg:bottom-[84px]"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 hidden justify-center gap-2 px-4 transition-opacity duration-500 sm:flex lg:bottom-[84px]",
+              dimmed && "opacity-30",
+            )}
           >
             {[
               {
@@ -124,7 +131,10 @@ export function StudioStage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             transition={springSettle}
-            className="pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-4 lg:bottom-[84px]"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-4 transition-opacity duration-500 lg:bottom-[84px]",
+              dimmed && "opacity-30",
+            )}
           >
             <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--hairline)] p-1 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.3)]">
               {BOARD_PRESETS[config.board].lengthOptions.map((length) => {
@@ -150,6 +160,10 @@ export function StudioStage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-[196px] z-30 flex justify-center px-4 lg:bottom-[132px]">
+        <PlayExperience />
+      </div>
 
       <ControlBar fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
       <MobileSheet />
