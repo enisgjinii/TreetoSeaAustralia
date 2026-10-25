@@ -7,13 +7,15 @@ import { useThree } from "@react-three/fiber";
 import { getComparisonConfig } from "@/lib/config";
 import { BOARD_PRESETS, getBoardDimensions } from "@/features/surfboard/presets/boards";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
+import type { BoardConfig } from "@/features/surfboard/types";
 import { useStudioStore } from "@/stores/studio-store";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { registerHiResFrame } from "@/lib/canvasCapture";
 import { SurfboardModel } from "./SurfboardModel";
 import { CameraRig, paintStageCamera } from "./CameraRig";
 import { SizeAnnotations } from "./SizeAnnotations";
-import { WaterExperience } from "./WaterExperience";
+import { JourneyDirector } from "./JourneyDirector";
+import { StudioFade } from "./StudioFade";
 
 /** Carried under an arm: laid across the frame, deck angled to the camera. */
 const CARRY_POSE = { x: -0.18, y: 0.3, z: -Math.PI / 2 };
@@ -86,6 +88,12 @@ function useShadowTexture() {
   return texture;
 }
 
+function rockerLift(board: BoardConfig["board"], scale: number) {
+  const spec = BOARD_PRESETS[board].geometry;
+  const rocker = spec ? Math.max(spec.noseRocker, spec.tailRocker) : 0.08;
+  return (rocker / 2) * scale;
+}
+
 export function StudioScene() {
   const config = useStudioStore((state) => state.config);
   const view = useStudioStore((state) => state.view);
@@ -155,16 +163,18 @@ export function StudioScene() {
   const offset = enabled ? (dims.widthM + compareDims.widthM) / 4 + 0.11 : 0;
   const shadowColor = theme === "dark" ? "#050606" : "#4a4033";
 
-  // The splash originates at each board, so it follows whatever layout is live.
-  const emitters = sizeLayout
-    ? sizeLayout.map((entry) => entry.x)
-    : enabled
-      ? [-offset, offset]
-      : [0];
-  const waterWidth = Math.max(
-    1.15,
-    (emitters.length > 1 ? Math.max(...emitters) - Math.min(...emitters) : 0) + 1.6,
-  );
+  // The ocean journey takes the selected board from exactly where it stands.
+  const selectedEntry = sizeLayout?.find((entry) => entry.config.lengthIn === config.lengthIn);
+  const journeyBoard = {
+    config,
+    x: selectedEntry ? selectedEntry.x : enabled ? -offset : 0,
+    y: selectedEntry ? selectedEntry.y : 0,
+    lengthM: dims.lengthM,
+    widthM: dims.widthM,
+    thicknessM: dims.thicknessM,
+    rockerLift: rockerLift(config.board, dims.scale),
+    pose,
+  };
 
   return (
     <>
@@ -224,53 +234,63 @@ export function StudioScene() {
       <group>
         {sizeLayout ? (
           sizeLayout.map((entry) => (
-            <SurfboardModel
+            <StudioFade
               key={entry.config.lengthIn}
-              config={entry.config}
-              position={[entry.x, entry.y, 0]}
-              autoRotate={false}
-              interactive={false}
-              pose={pose}
-            />
-          ))
-        ) : (
-          <>
-            <SurfboardModel
-              config={config}
-              position={[enabled ? -offset : 0, 0, 0]}
-              autoRotate={autoRotate && !held}
-              interactive={!enabled}
-              pose={pose}
-            />
-            {enabled && (
+              role={entry.config.lengthIn === config.lengthIn ? "selected" : "others"}
+            >
               <SurfboardModel
-                config={compareConfig}
-                position={[offset, 0, 0]}
+                config={entry.config}
+                position={[entry.x, entry.y, 0]}
                 autoRotate={false}
                 interactive={false}
                 pose={pose}
               />
+            </StudioFade>
+          ))
+        ) : (
+          <>
+            <StudioFade role="selected">
+              <SurfboardModel
+                config={config}
+                position={[enabled ? -offset : 0, 0, 0]}
+                autoRotate={autoRotate && !held}
+                interactive={!enabled}
+                pose={pose}
+              />
+            </StudioFade>
+            {enabled && (
+              <StudioFade role="others">
+                <SurfboardModel
+                  config={compareConfig}
+                  position={[offset, 0, 0]}
+                  autoRotate={false}
+                  interactive={false}
+                  pose={pose}
+                />
+              </StudioFade>
             )}
           </>
         )}
       </group>
 
       {sizeLayout && (
-        <SizeAnnotations
-          boards={sizeLayout.map((entry) => ({
-            lengthIn: entry.config.lengthIn,
-            dims: entry.dims,
-            x: entry.x,
-            y: entry.y,
-          }))}
-          selectedLengthIn={config.lengthIn}
-        />
+        <StudioFade role="decor">
+          <SizeAnnotations
+            boards={sizeLayout.map((entry) => ({
+              lengthIn: entry.config.lengthIn,
+              dims: entry.dims,
+              x: entry.x,
+              y: entry.y,
+            }))}
+            selectedLengthIn={config.lengthIn}
+          />
+        </StudioFade>
       )}
 
-      <WaterExperience emitters={emitters} groundY={-maxLength / 2} width={waterWidth} />
+      <JourneyDirector board={journeyBoard} />
 
       {!held && (
-        <>
+        <StudioFade role="decor">
           <group position={[0, -maxLength / 2 - 0.004, 0]}>
             <mesh
               rotation={[-Math.PI / 2, 0, 0]}
@@ -296,7 +316,7 @@ export function StudioScene() {
             resolution={512}
             color={shadowColor}
           />
-        </>
+        </StudioFade>
       )}
     </>
   );

@@ -244,6 +244,8 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
   }, [gl, launchFlight]);
 
   useFrame((_, delta) => {
+    // The ocean journey owns the camera while it plays; the rig's own state is untouched.
+    if (cinematicTime() !== null) return;
     const d = Math.min(delta, 0.05);
     const now = performance.now();
     let pour = 0;
@@ -252,12 +254,6 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
       if (progress >= 1 || reduced) paintStartedAt.current = null;
       else pour = Math.sin(Math.PI * progress);
     }
-
-    // The play experience applies its own gentle dolly over the live framing.
-    const cinema = cinematicTime();
-    const reveal = cinema === null || reduced ? 0 : Math.sin(Math.PI * Math.min(1, cinema / 0.92));
-    const cinemaZoom = 1 - 0.055 * reveal;
-    const cinemaPitch = 0.02 * reveal;
 
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 32;
     const vFov = THREE.MathUtils.degToRad(fov);
@@ -302,11 +298,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
       const dolly = reduced ? 0 : 0.16 * swell;
       const bank = reduced ? 0 : 0.03 * swell * Math.sign(turn || 1);
-      place(
-        baseDistance * appliedZoom.current * (1 + dolly) * cinemaZoom,
-        bank,
-        -0.02 * pour + cinemaPitch,
-      );
+      place(baseDistance * appliedZoom.current * (1 + dolly), bank, -0.02 * pour);
 
       if (t >= 1) {
         yaw.current = active.toYaw;
@@ -335,11 +327,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     currentTarget.current.lerp(target.current, 1 - Math.exp(-lambda * d));
 
     appliedZoom.current = desiredZoom;
-    place(
-      baseDistance * desiredZoom * (1 + 0.035 * pour) * cinemaZoom,
-      0,
-      -0.022 * pour + cinemaPitch,
-    );
+    place(baseDistance * desiredZoom * (1 + 0.035 * pour), 0, -0.022 * pour);
   });
 
   return null;

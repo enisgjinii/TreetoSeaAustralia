@@ -5,12 +5,7 @@ import { motion } from "motion/react";
 import { Play, RotateCcw, SkipForward } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useReducedMotion } from "@/hooks/useThemeMode";
-import {
-  CINEMATIC_MS,
-  REDUCED_CINEMATIC_MS,
-  startCinematic,
-  stopCinematic,
-} from "@/features/surfboard/three/cinematic";
+import { cinematicTime, startCinematic, stopCinematic } from "@/features/surfboard/three/cinematic";
 import { springSoft } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +22,7 @@ export function PlayExperience() {
 
   const clearTimer = useCallback(() => {
     if (timer.current !== null) {
-      window.clearTimeout(timer.current);
+      window.clearInterval(timer.current);
       timer.current = null;
     }
   }, []);
@@ -42,7 +37,10 @@ export function PlayExperience() {
     clearTimer();
     startCinematic(reduced);
     setCinematic("playing");
-    timer.current = window.setTimeout(finish, reduced ? REDUCED_CINEMATIC_MS : CINEMATIC_MS);
+    // The clock pauses with the tab, so the film ends when the clock does.
+    timer.current = window.setInterval(() => {
+      if ((cinematicTime() ?? 1) >= 1) finish();
+    }, 250);
   }, [clearTimer, finish, reduced, setCinematic]);
 
   useEffect(() => {
@@ -55,13 +53,19 @@ export function PlayExperience() {
   const playing = cinematic === "playing";
   const done = cinematic === "done";
   const Icon = playing ? SkipForward : done ? RotateCcw : Play;
-  const label = playing ? "Skip" : done ? "Replay experience" : "Play experience";
+  const label = playing ? "Skip experience" : done ? "Replay journey" : "Take it to the sea";
 
   return (
     <motion.button
       type="button"
       onClick={playing ? finish : begin}
-      aria-label={playing ? "Skip the experience" : label}
+      aria-label={
+        playing
+          ? "Skip the ocean journey"
+          : done
+            ? "Replay the ocean journey"
+            : "Take your board to the sea"
+      }
       whileHover={{ y: -1 }}
       whileTap={{ scale: 0.97 }}
       transition={springSoft}
