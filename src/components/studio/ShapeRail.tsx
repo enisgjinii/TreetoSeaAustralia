@@ -9,8 +9,7 @@ import { cn, journeyVeil } from "@/lib/utils";
 import { BoardGlyph } from "./BoardGlyph";
 import { TimberSwatches } from "./TimberSwatches";
 import { FinishSwatches } from "./FinishSwatches";
-import { FinSwatches } from "./FinSwatches";
-import { FinToneSwatches } from "./FinToneSwatches";
+import { FinPicker } from "./FinPicker";
 import { OptionSwatch } from "./OptionSwatch";
 
 const row = "pointer-events-auto flex w-full items-start justify-between gap-3";
@@ -22,8 +21,8 @@ const rowEnter = (delay: number) => ({
 });
 
 /**
- * Board identity as open rows — shape, timber, finish, then the fin set, its
- * colour and the stamp. No boxes: the same circle-plus-caption language as the
+ * Board identity as open rows — shape, timber, finish — and the fins folded
+ * into one disclosure. No panels: the circle-plus-caption language of the
  * finish, stacked with air between.
  */
 export function ShapeRail() {
@@ -31,9 +30,6 @@ export function ShapeRail() {
   const setBoard = useStudioStore((state) => state.setBoard);
   const setTimber = useStudioStore((state) => state.setTimber);
   const setSurface = useStudioStore((state) => state.setSurface);
-  const setFins = useStudioStore((state) => state.setFins);
-  const setFinTone = useStudioStore((state) => state.setFinTone);
-  const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const dimmed = useUiStore((state) => state.cinematic === "playing");
 
   return (
@@ -86,57 +82,9 @@ export function ShapeRail() {
           className="h-px w-full bg-[var(--line)]"
         />
 
-        <motion.div {...rowEnter(0.52)} className={row}>
-          <FinSwatches value={config.fins} onChange={setFins} className="w-full gap-3" />
+        <motion.div {...rowEnter(0.52)} className="w-full">
+          <FinPicker />
         </motion.div>
-
-        <motion.div {...rowEnter(0.6)} className={row}>
-          <FinToneSwatches
-            value={config.finTone}
-            timber={config.timber}
-            onChange={setFinTone}
-            className="w-full gap-3"
-          />
-        </motion.div>
-
-        <motion.button
-          {...rowEnter(0.68)}
-          type="button"
-          role="switch"
-          aria-checked={config.finMark}
-          aria-label="Stamped fin mark"
-          onClick={toggleFinMark}
-          whileTap={{ scale: 0.98 }}
-          className="group pointer-events-auto flex h-6 w-full items-center justify-between"
-        >
-          <span
-            className={cn(
-              "text-[10px] leading-none transition-colors",
-              config.finMark
-                ? "text-[var(--text)]"
-                : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]",
-            )}
-          >
-            Stamped mark
-          </span>
-          <span
-            className={cn(
-              "relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-300",
-              config.finMark
-                ? "bg-[var(--switch-on)]"
-                : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
-            )}
-          >
-            <motion.span
-              layout
-              transition={springSoft}
-              className={cn(
-                "absolute top-[2px] size-[14px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)]",
-                config.finMark ? "left-[14px]" : "left-[2px]",
-              )}
-            />
-          </span>
-        </motion.button>
       </div>
     </div>
   );

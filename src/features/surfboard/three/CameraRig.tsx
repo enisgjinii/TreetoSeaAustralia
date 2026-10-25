@@ -36,7 +36,10 @@ interface CameraRigProps {
   compareSpan: number;
 }
 
-const VIEW_ANGLES: Record<CameraPreset, { yaw: number; pitch: number; zoom: number }> = {
+const VIEW_ANGLES: Record<
+  CameraPreset,
+  { yaw: number; pitch: number; zoom: number; target?: number }
+> = {
   hero: { yaw: 0.62, pitch: 0.15, zoom: 1 },
   deck: { yaw: 0.03, pitch: 0.015, zoom: 0.93 },
   profile: { yaw: Math.PI / 2 + 0.015, pitch: 0.035, zoom: 0.94 },
@@ -44,6 +47,8 @@ const VIEW_ANGLES: Record<CameraPreset, { yaw: number; pitch: number; zoom: numb
   // Carried under the arm: close, slightly above, three-quarter from behind.
   hand: { yaw: 0.42, pitch: 0.26, zoom: 0.95 },
   detail: { yaw: 0.4, pitch: 0.04, zoom: 0.58 },
+  // Tail from behind, held close: the fin cluster fills the frame.
+  fins: { yaw: Math.PI - 0.42, pitch: 0.03, zoom: 0.38, target: -0.44 },
 };
 
 const DETAIL_TARGETS: Record<HotspotId, { y: number; yaw: number; zoom: number }> = {
@@ -84,11 +89,12 @@ function presetState(
   compare: boolean,
 ) {
   const detail = view === "detail" && hotspot ? DETAIL_TARGETS[hotspot] : null;
+  const preset = VIEW_ANGLES[view];
   return {
-    yaw: detail ? detail.yaw : VIEW_ANGLES[view].yaw,
-    pitch: detail ? 0.045 : VIEW_ANGLES[view].pitch,
-    zoom: detail ? detail.zoom : VIEW_ANGLES[view].zoom,
-    targetY: compare ? 0 : detail ? (length / 2) * detail.y : 0,
+    yaw: detail ? detail.yaw : preset.yaw,
+    pitch: detail ? 0.045 : preset.pitch,
+    zoom: detail ? detail.zoom : preset.zoom,
+    targetY: compare ? 0 : (length / 2) * (detail ? detail.y : (preset.target ?? 0)),
   };
 }
 
@@ -308,14 +314,15 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     }
 
     const detail = view === "detail" && hotspot ? DETAIL_TARGETS[hotspot] : null;
-    const desiredYaw = (detail ? detail.yaw : VIEW_ANGLES[view].yaw) + dragYaw.current;
-    const desiredPitch = clamp(
-      (detail ? 0.045 : VIEW_ANGLES[view].pitch) + dragPitch.current,
-      -0.55,
-      0.62,
+    const preset = VIEW_ANGLES[view];
+    const desiredYaw = (detail ? detail.yaw : preset.yaw) + dragYaw.current;
+    const desiredPitch = clamp((detail ? 0.045 : preset.pitch) + dragPitch.current, -0.55, 0.62);
+    const desiredZoom = (detail ? detail.zoom : preset.zoom) * zoom.current;
+    const desiredTarget = new THREE.Vector3(
+      0,
+      (length / 2) * (detail ? detail.y : (preset.target ?? 0)),
+      0,
     );
-    const desiredZoom = (detail ? detail.zoom : VIEW_ANGLES[view].zoom) * zoom.current;
-    const desiredTarget = new THREE.Vector3(0, detail ? (length / 2) * detail.y : 0, 0);
     if (compare) desiredTarget.set(0, 0, 0);
 
     const lambda = reduced ? 1000 : 5.4;

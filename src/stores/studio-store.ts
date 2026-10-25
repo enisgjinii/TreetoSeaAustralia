@@ -47,6 +47,7 @@ interface StudioState {
   toggleFinMark: () => void;
   setSurface: (surface: SurfaceFinishId) => void;
   setView: (view: CameraPreset) => void;
+  focusFins: () => void;
   openHotspot: (hotspot: HotspotId) => void;
   closeHotspot: () => void;
   toggleAutoRotate: () => void;
@@ -132,6 +133,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       hotspot: view === "detail" ? get().hotspot : null,
       autoRotate: false,
     });
+  },
+
+  focusFins: () => {
+    const { sizeCompare, compare } = get();
+    // The length line-up and the side-by-side pair own their own framing.
+    if (sizeCompare || compare.enabled) return;
+    set({ view: "fins", hotspot: null, autoRotate: false });
   },
 
   openHotspot: (hotspot) => {

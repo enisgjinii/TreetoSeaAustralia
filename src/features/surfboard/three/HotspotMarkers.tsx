@@ -16,6 +16,7 @@ const VISIBLE_BY_VIEW: Record<CameraPreset, HotspotId[]> = {
   bottom: ["fins", "rail"],
   hand: [],
   detail: [],
+  fins: [],
 };
 
 interface HotspotProjectorProps {

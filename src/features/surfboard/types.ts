@@ -13,7 +13,15 @@ export type FinToneId = (typeof FIN_TONE_IDS)[number];
 export const SURFACE_FINISH_IDS = ["oil", "satin", "gloss"] as const;
 export type SurfaceFinishId = (typeof SURFACE_FINISH_IDS)[number];
 
-export const CAMERA_PRESET_IDS = ["hero", "deck", "profile", "bottom", "hand", "detail"] as const;
+export const CAMERA_PRESET_IDS = [
+  "hero",
+  "deck",
+  "profile",
+  "bottom",
+  "hand",
+  "detail",
+  "fins",
+] as const;
 export type CameraPreset = (typeof CAMERA_PRESET_IDS)[number];
 
 export const HOTSPOT_IDS = ["timber", "rail", "fins", "profile", "finish"] as const;

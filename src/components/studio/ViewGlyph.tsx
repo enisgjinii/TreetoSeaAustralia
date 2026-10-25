@@ -55,7 +55,7 @@ export function ViewGlyph({ view, className }: { view: CameraPreset; className?:
         </>
       )}
 
-      {view === "bottom" && (
+      {(view === "bottom" || view === "fins") && (
         <>
           <path d={BOARD} fill="currentColor" fillOpacity={0.06} />
           <path d={BOARD} />
