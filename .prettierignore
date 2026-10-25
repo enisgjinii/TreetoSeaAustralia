@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+build
+qa
+assets
+public/fonts
+public/models
+package-lock.json
+tsconfig.tsbuildinfo
+next-env.d.ts
+AGENTS.md

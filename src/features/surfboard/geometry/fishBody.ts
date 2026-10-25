@@ -54,7 +54,11 @@ export function prepareFishGeometry(source: THREE.BufferGeometry): FishGeometryR
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-  geometry.translate(-(bbox.min.x + bbox.max.x) / 2, -(bbox.min.y + bbox.max.y) / 2, -(bbox.min.z + bbox.max.z) / 2);
+  geometry.translate(
+    -(bbox.min.x + bbox.max.x) / 2,
+    -(bbox.min.y + bbox.max.y) / 2,
+    -(bbox.min.z + bbox.max.z) / 2,
+  );
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   BOARD_IDS,
+  CAMERA_PRESET_IDS,
   COMPARE_DIMENSIONS,
   FIN_SETUP_IDS,
   SURFACE_FINISH_IDS,
@@ -11,7 +12,11 @@ import {
   type CompareDimension,
   type CompareState,
 } from "@/features/surfboard/types";
-import { BOARD_PRESETS, getClosestLength, getDefaultLength } from "@/features/surfboard/presets/boards";
+import {
+  BOARD_PRESETS,
+  getClosestLength,
+  getDefaultLength,
+} from "@/features/surfboard/presets/boards";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
 import { SURFACE_FINISHES } from "@/features/surfboard/presets/finishes";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
@@ -36,7 +41,7 @@ export const configSchema = z
     }
   });
 
-export const cameraSchema = z.enum(["hero", "deck", "profile", "bottom", "detail"]);
+export const cameraSchema = z.enum(CAMERA_PRESET_IDS);
 export const compareDimensionSchema = z.enum(COMPARE_DIMENSIONS);
 export const compareSchema = z.object({
   enabled: z.boolean(),

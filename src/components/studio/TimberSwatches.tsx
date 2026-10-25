@@ -52,9 +52,7 @@ export function TimberSwatches({
               aria-hidden
               className="absolute inset-0 rounded-full bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03]"
               style={{
-                backgroundImage: swatch
-                  ? `url(${swatch})`
-                  : TIMBER_SWATCH_GRADIENTS[item.id],
+                backgroundImage: swatch ? `url(${swatch})` : TIMBER_SWATCH_GRADIENTS[item.id],
               }}
             />
           </OptionSwatch>

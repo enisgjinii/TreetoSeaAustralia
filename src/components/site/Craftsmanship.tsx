@@ -26,7 +26,11 @@ export function Craftsmanship() {
   const swatches = useWoodSwatches();
 
   return (
-    <section id="craft" aria-labelledby="craft-title" className="scroll-mt-24 border-t border-[var(--line)]">
+    <section
+      id="craft"
+      aria-labelledby="craft-title"
+      className="scroll-mt-24 border-t border-[var(--line)]"
+    >
       <div className="mx-auto w-full max-w-[1480px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         <div className="grid gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-20">
           <div>
@@ -35,8 +39,7 @@ export function Craftsmanship() {
               id="craft-title"
               className="mt-6 max-w-[15ch] font-display text-[clamp(2.9rem,5.2vw,5.4rem)] leading-[0.93] tracking-[-0.035em]"
             >
-              Wood, water,{" "}
-              <em className="text-[var(--timber)]">and the space between.</em>
+              Wood, water, <em className="text-[var(--timber)]">and the space between.</em>
             </h2>
             <p className="mt-6 max-w-[50ch] text-[13px] leading-[1.8] text-[var(--text-secondary)] sm:text-sm">
               This studio is a study in how material, shape and surface change the character of a

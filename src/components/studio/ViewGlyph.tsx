@@ -16,13 +16,7 @@ const PROFILE =
  * Camera presets drawn as the board itself: three-quarter, deck with stringer,
  * rail profile, bottom with fins, and a grain close-up.
  */
-export function ViewGlyph({
-  view,
-  className,
-}: {
-  view: CameraPreset;
-  className?: string;
-}) {
+export function ViewGlyph({ view, className }: { view: CameraPreset; className?: string }) {
   const clipId = useId();
 
   return (
@@ -68,6 +62,17 @@ export function ViewGlyph({
           <path d="M12 3.4V15.6" opacity={0.32} />
           <path d="M8.9 14.1L9.4 19.4L11 15" />
           <path d="M15.1 14.1L14.6 19.4L13 15" />
+        </>
+      )}
+
+      {view === "hand" && (
+        <>
+          <g transform="rotate(-90 12 12)">
+            <path d={BOARD} fill="currentColor" fillOpacity={0.06} />
+            <path d={BOARD} />
+            <path d="M12 3.4V18.4" opacity={0.3} />
+          </g>
+          <path d="M7.4 2.6C6.4 6.6 6.6 11.2 7.9 14.8C8.7 17 10 18.8 11.7 20.2" opacity={0.55} />
         </>
       )}
 

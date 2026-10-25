@@ -5,10 +5,9 @@ import { useEffect, useState } from "react";
 import { parseConfigSearchParams } from "@/lib/config";
 import { useStudioStore } from "@/stores/studio-store";
 
-const SurfboardCanvas = dynamic(
-  () => import("@/features/surfboard/three/SurfboardCanvas"),
-  { ssr: false },
-);
+const SurfboardCanvas = dynamic(() => import("@/features/surfboard/three/SurfboardCanvas"), {
+  ssr: false,
+});
 
 export function CaptureStage() {
   const [ready, setReady] = useState(false);

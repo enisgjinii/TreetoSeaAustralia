@@ -34,7 +34,9 @@ const DIMENSION_LABEL: Record<CompareDimension, string> = {
 };
 
 function Divider({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("mx-0.5 h-5 w-px shrink-0 bg-[var(--line)]", className)} />;
+  return (
+    <span aria-hidden className={cn("mx-0.5 h-5 w-px shrink-0 bg-[var(--line)]", className)} />
+  );
 }
 
 function Chip({
@@ -67,7 +69,10 @@ function Chip({
       >
         <span className="max-w-[86px] truncate">{value}</span>
         <ChevronDown
-          className={cn("size-3 opacity-55 transition-transform duration-200", open && "rotate-180")}
+          className={cn(
+            "size-3 opacity-55 transition-transform duration-200",
+            open && "rotate-180",
+          )}
         />
       </button>
 
@@ -357,7 +362,7 @@ export function ControlBar({
         >
           <RotateCcw className="size-4" />
         </ActionButton>
-        <ActionButton label="Save a snapshot" onClick={takeSnapshot}>
+        <ActionButton label="Export image or video" onClick={takeSnapshot}>
           <Camera className="size-4" />
         </ActionButton>
         <ActionButton

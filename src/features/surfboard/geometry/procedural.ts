@@ -63,14 +63,7 @@ export function buildProceduralBoard(spec: ProceduralBoardSpec): BoardGeometryRe
   const colors: number[] = [];
   const indices: number[] = [];
 
-  const pushVertex = (
-    x: number,
-    y: number,
-    z: number,
-    u: number,
-    v: number,
-    rail: number,
-  ) => {
+  const pushVertex = (x: number, y: number, z: number, u: number, v: number, rail: number) => {
     positions.push(x, y, z);
     uvs.push(u, v);
     colors.push(1 - 0.26 * rail, 1 - 0.3 * rail, 1 - 0.36 * rail);
@@ -164,11 +157,7 @@ export function getProceduralBoard(board: BoardId): BoardGeometryResult {
   return result;
 }
 
-export function sampleProceduralBottom(
-  board: BoardId,
-  x: number,
-  y: number,
-): number {
+export function sampleProceduralBottom(board: BoardId, x: number, y: number): number {
   const preset = BOARD_PRESETS[board];
   const spec = preset.geometry;
   if (!spec) return -0.03;

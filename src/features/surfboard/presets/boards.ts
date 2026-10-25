@@ -4,7 +4,7 @@ import { inchesToMeters } from "@/lib/utils";
 export const BOARD_PRESETS: Record<BoardId, BoardPreset> = {
   fish: {
     id: "fish",
-    index: 1,
+    index: 3,
     name: "Traditional Fish",
     shortName: "Fish",
     tagline: "Short, wide, alive underfoot.",
@@ -31,7 +31,7 @@ export const BOARD_PRESETS: Record<BoardId, BoardPreset> = {
   },
   splinter: {
     id: "splinter",
-    index: 2,
+    index: 1,
     name: "Splinter",
     shortName: "Splinter",
     tagline: "Elongated lines, refined rails.",
@@ -100,7 +100,7 @@ export const BOARD_PRESETS: Record<BoardId, BoardPreset> = {
   },
   gun: {
     id: "gun",
-    index: 3,
+    index: 2,
     name: "Indo Gun",
     shortName: "Gun",
     tagline: "Length, drive, quiet confidence.",
@@ -170,7 +170,7 @@ export const BOARD_PRESETS: Record<BoardId, BoardPreset> = {
   },
 };
 
-export const BOARD_LIST = [BOARD_PRESETS.fish, BOARD_PRESETS.splinter, BOARD_PRESETS.gun];
+export const BOARD_LIST = [BOARD_PRESETS.splinter, BOARD_PRESETS.gun, BOARD_PRESETS.fish];
 
 export function getBoardDimensions(board: BoardId, lengthIn: number): BoardDimensions {
   const preset = BOARD_PRESETS[board];

@@ -16,13 +16,10 @@ import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
 import { springSettle, springSoft } from "@/lib/motion";
 
-const SurfboardCanvas = dynamic(
-  () => import("@/features/surfboard/three/SurfboardCanvas"),
-  {
-    ssr: false,
-    loading: () => <StageLoading />,
-  },
-);
+const SurfboardCanvas = dynamic(() => import("@/features/surfboard/three/SurfboardCanvas"), {
+  ssr: false,
+  loading: () => <StageLoading />,
+});
 
 export function StudioStage() {
   const config = useStudioStore((state) => state.config);

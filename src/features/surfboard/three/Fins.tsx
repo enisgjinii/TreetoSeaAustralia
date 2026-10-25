@@ -48,10 +48,7 @@ export function Fins({
     <group>
       {fins.map((fin) => {
         const outline = sampleHalfWidth(fin.y) ?? baseWidth / 2;
-        const x =
-          fin.x === 0
-            ? 0
-            : Math.sign(fin.x) * Math.min(Math.abs(fin.x), outline * 0.76);
+        const x = fin.x === 0 ? 0 : Math.sign(fin.x) * Math.min(Math.abs(fin.x), outline * 0.76);
         const surface = sampleBottom(x, fin.y) ?? -baseWidth * 0.08;
         const cant = (fin.cant * Math.PI) / 180;
         const toe = (fin.toe * Math.PI) / 180;

@@ -3,6 +3,7 @@
 import {
   Camera,
   Eye,
+  Hand,
   Maximize2,
   Minimize2,
   RotateCcw,
@@ -25,6 +26,7 @@ const VIEWS: Array<{ id: CameraPreset; label: string; icon: typeof Sparkles }> =
   { id: "deck", label: "Deck", icon: Sun },
   { id: "profile", label: "Profile", icon: Waves },
   { id: "bottom", label: "Bottom", icon: ArrowDownToLine },
+  { id: "hand", label: "Hand", icon: Hand },
   { id: "detail", label: "Detail", icon: Eye },
 ];
 
@@ -132,7 +134,7 @@ export function StageDock({
         >
           <RotateCcw className="size-4" />
         </DockIcon>
-        <DockIcon label="Save a snapshot" onClick={takeSnapshot}>
+        <DockIcon label="Export image or video" onClick={takeSnapshot}>
           <Camera className="size-4" />
         </DockIcon>
         <DockIcon

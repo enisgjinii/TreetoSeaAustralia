@@ -59,10 +59,18 @@ export function useWoodMaterial({ timber, surface, reducedMotion }: WoodMaterial
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <map_fragment>",
         `
+        // The new timber is poured in from the nose: the front travels down the
+        // board's v axis, leaving the fresh grain above it.
+        float front = 1.04 - uMix * 1.08;
+        float mask = smoothstep( front - 0.045, front + 0.045, vMapUv.y );
         vec4 texelA = texture2D( uMapA, vMapUv );
         vec4 texelB = texture2D( uMapB, vMapUv );
-        vec4 sampledDiffuseColor = mix( texelA, texelB, uMix );
+        vec4 sampledDiffuseColor = mix( texelA, texelB, mask );
         diffuseColor *= sampledDiffuseColor;
+
+        // A wet glint that runs with the front, gone once the pour settles.
+        float wet = exp( -pow( ( vMapUv.y - front ) / 0.018, 2.0 ) );
+        diffuseColor.rgb += vec3( 0.11 ) * wet * sin( 3.14159265 * uMix );
         `,
       );
     };
@@ -81,7 +89,7 @@ export function useWoodMaterial({ timber, surface, reducedMotion }: WoodMaterial
     uniforms.current.uMapA.value = previous;
     uniforms.current.uMapB.value = next.color;
     uniforms.current.uMix.value = 0;
-    transition.current = { elapsed: 0, duration: reducedMotion ? 0.01 : 0.65 };
+    transition.current = { elapsed: 0, duration: reducedMotion ? 0.01 : 1.05 };
     material.bumpMap = next.bump;
     currentTimber.current = timber;
   }, [timber, material, reducedMotion]);

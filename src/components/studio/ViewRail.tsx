@@ -11,6 +11,7 @@ const VIEWS: Array<{ id: CameraPreset; label: string }> = [
   { id: "deck", label: "Deck" },
   { id: "profile", label: "Profile" },
   { id: "bottom", label: "Bottom" },
+  { id: "hand", label: "Hand" },
   { id: "detail", label: "Detail" },
 ];
 

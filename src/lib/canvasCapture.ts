@@ -1,132 +1,88 @@
 let canvasElement: HTMLCanvasElement | null = null;
+let hiResFrame: ((scale: number) => HTMLCanvasElement | null) | null = null;
 
 export function registerCanvas(element: HTMLCanvasElement | null) {
   canvasElement = element;
+}
+
+/** Lets the canvas hand over a frame rendered at a higher pixel ratio. */
+export function registerHiResFrame(provider: ((scale: number) => HTMLCanvasElement | null) | null) {
+  hiResFrame = provider;
 }
 
 export function hasCanvas() {
   return Boolean(canvasElement);
 }
 
-function drawCover(
+/** The live WebGL canvas, for anything that needs to read or record it. */
+export function getCanvasElement() {
+  return canvasElement;
+}
+
+/**
+ * The shape name, set large behind the board exactly as the studio shows it.
+ * Uses the page's own typeface so exports match the interface.
+ */
+export function drawBackdropWord(
   ctx: CanvasRenderingContext2D,
-  image: CanvasImageSource,
+  word: string,
   width: number,
   height: number,
-  sourceWidth: number,
-  sourceHeight: number,
 ) {
-  const scale = Math.max(width / sourceWidth, height / sourceHeight);
-  const w = sourceWidth * scale;
-  const h = sourceHeight * scale;
-  ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+  const text = word.toUpperCase();
+  const family = getComputedStyle(document.body).fontFamily || "Helvetica, Arial, sans-serif";
+  const fontAt = (size: number) => `700 ${Math.round(size)}px ${family}`;
+
+  let size = height * 0.34;
+  ctx.font = fontAt(size);
+  const measured = ctx.measureText(text).width;
+  if (measured > width * 0.84) size *= (width * 0.84) / measured;
+
+  ctx.save();
+  ctx.font = fontAt(size);
+  ctx.fillStyle = "rgba(22,24,26,0.1)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const spacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+  if ("letterSpacing" in spacing) spacing.letterSpacing = `${-Math.round(size * 0.045)}px`;
+  ctx.fillText(text, width / 2, height / 2);
+  ctx.restore();
 }
 
-export interface SnapshotMeta {
-  board: string;
-  dimensions: string;
-  timber: string;
-  fins: string;
-  surface: string;
-  compare?: string | null;
+/** A frame of the stage, preferring the sharper render when it is available. */
+function stageFrame(): HTMLCanvasElement | null {
+  if (hiResFrame) {
+    try {
+      const sharp = hiResFrame(2.5);
+      if (sharp) return sharp;
+    } catch {
+      // Fall through to the live canvas.
+    }
+  }
+  return canvasElement;
 }
 
-export function composeSnapshot(meta: SnapshotMeta): string | null {
-  if (!canvasElement) return null;
-  const source = canvasElement;
+/**
+ * A clean plate of the live view: white paper, the name set into the backdrop,
+ * and the board composited over it. Exported at the renderer's own resolution.
+ */
+export function composeSnapshot(word: string): string | null {
+  const source = stageFrame();
+  if (!source) return null;
   if (!source.width || !source.height) return null;
 
-  const width = 1600;
-  const stageHeight = Math.round((source.height / source.width) * width);
-  const footerHeight = 230;
+  const width = Math.min(3200, Math.max(1600, source.width));
+  const height = Math.round((source.height / source.width) * width);
   const out = document.createElement("canvas");
   out.width = width;
-  out.height = stageHeight + footerHeight;
+  out.height = height;
   const ctx = out.getContext("2d");
   if (!ctx) return null;
 
-  const stageGradient = ctx.createLinearGradient(0, 0, width * 0.7, stageHeight);
-  stageGradient.addColorStop(0, "#f5f3ed");
-  stageGradient.addColorStop(0.55, "#edeae2");
-  stageGradient.addColorStop(1, "#ddd8cc");
-  ctx.fillStyle = stageGradient;
-  ctx.fillRect(0, 0, width, stageHeight);
-
-  const glow = ctx.createRadialGradient(width * 0.5, stageHeight * 0.4, 20, width * 0.5, stageHeight * 0.4, width * 0.6);
-  glow.addColorStop(0, "rgba(255,255,255,0.55)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, stageHeight);
-
-  ctx.save();
-  drawCover(ctx, source, width, stageHeight, source.width, source.height);
-  ctx.restore();
-
-  const footerTop = stageHeight;
-  ctx.fillStyle = "#f8f7f4";
-  ctx.fillRect(0, footerTop, width, footerHeight);
-
-  ctx.fillStyle = "#17191b";
-  ctx.fillRect(0, footerTop, width, 2);
-
-  const pad = 64;
-  ctx.textBaseline = "alphabetic";
-
-  ctx.fillStyle = "#8c9193";
-  ctx.font = "500 15px Arial, Helvetica, sans-serif";
-  ctx.fillText("TREE TO SEA  /  THE STUDIO", pad, footerTop + 54);
-
-  ctx.fillStyle = "#17191b";
-  ctx.font = "400 50px Georgia, 'Times New Roman', serif";
-  ctx.fillText(meta.board, pad, footerTop + 112);
-
-  ctx.fillStyle = "#5c6366";
-  ctx.font = "400 18px Arial, Helvetica, sans-serif";
-  ctx.fillText(meta.dimensions, pad, footerTop + 146);
-
-  const detailX = width * 0.52;
-  ctx.fillStyle = "#17191b";
-  ctx.font = "500 15px Arial, Helvetica, sans-serif";
-  ctx.fillText("TIMBER", detailX, footerTop + 54);
-  ctx.fillStyle = "#5c6366";
-  ctx.font = "400 17px Arial, Helvetica, sans-serif";
-  ctx.fillText(meta.timber, detailX, footerTop + 80);
-
-  ctx.fillStyle = "#17191b";
-  ctx.font = "500 15px Arial, Helvetica, sans-serif";
-  ctx.fillText("FINS", detailX + 210, footerTop + 54);
-  ctx.fillStyle = "#5c6366";
-  ctx.font = "400 17px Arial, Helvetica, sans-serif";
-  ctx.fillText(meta.fins, detailX + 210, footerTop + 80);
-
-  ctx.fillStyle = "#17191b";
-  ctx.font = "500 15px Arial, Helvetica, sans-serif";
-  ctx.fillText("FINISH", detailX + 390, footerTop + 54);
-  ctx.fillStyle = "#5c6366";
-  ctx.font = "400 17px Arial, Helvetica, sans-serif";
-  ctx.fillText(meta.surface, detailX + 390, footerTop + 80);
-
-  if (meta.compare) {
-    ctx.fillStyle = "#5c6366";
-    ctx.font = "400 17px Arial, Helvetica, sans-serif";
-    ctx.fillText(`Compared with ${meta.compare}`, detailX, footerTop + 124);
-  }
-
-  ctx.fillStyle = "#8c9193";
-  ctx.font = "400 14px Arial, Helvetica, sans-serif";
-  ctx.fillText(
-    "Independent concept by ANEN Builds. Illustrative shape, material and configuration only.",
-    pad,
-    footerTop + 192,
-  );
-  ctx.fillText(
-    "Not an official Tree to Sea product. No pricing or availability is represented.",
-    pad,
-    footerTop + 214,
-  );
-
-  ctx.fillStyle = "#b98b5d";
-  ctx.fillRect(width - pad - 180, footerTop + 188, 180, 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  drawBackdropWord(ctx, word, width, height);
+  ctx.drawImage(source, 0, 0, width, height);
 
   return out.toDataURL("image/png");
 }
@@ -138,4 +94,15 @@ export function downloadDataUrl(dataUrl: string, filename: string) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

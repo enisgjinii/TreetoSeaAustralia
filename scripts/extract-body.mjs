@@ -18,12 +18,20 @@ for (const prim of mesh.listPrimitives()) {
   const nor = prim.getAttribute("NORMAL");
   p.setAttribute(
     "POSITION",
-    out.createAccessor("POSITION").setType("VEC3").setArray(pos.getArray().slice()).setBuffer(buffer),
+    out
+      .createAccessor("POSITION")
+      .setType("VEC3")
+      .setArray(pos.getArray().slice())
+      .setBuffer(buffer),
   );
   if (nor) {
     p.setAttribute(
       "NORMAL",
-      out.createAccessor("NORMAL").setType("VEC3").setArray(nor.getArray().slice()).setBuffer(buffer),
+      out
+        .createAccessor("NORMAL")
+        .setType("VEC3")
+        .setArray(nor.getArray().slice())
+        .setBuffer(buffer),
     );
   }
   outMesh.addPrimitive(p);

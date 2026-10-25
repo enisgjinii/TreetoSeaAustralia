@@ -13,21 +13,14 @@ function supportsWebGL() {
   try {
     const canvas = document.createElement("canvas");
     return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+      window.WebGLRenderingContext && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
     );
   } catch {
     return false;
   }
 }
 
-function ContextWatcher({
-  onLost,
-  onRestored,
-}: {
-  onLost: () => void;
-  onRestored: () => void;
-}) {
+function ContextWatcher({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
   const gl = useThree((state) => state.gl);
   useEffect(() => {
     const canvas = gl.domElement;

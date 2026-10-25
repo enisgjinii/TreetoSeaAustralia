@@ -60,8 +60,8 @@ export function Collection() {
             </h2>
           </div>
           <p className="max-w-[34ch] text-[12px] leading-[1.8] text-[var(--text-secondary)] lg:pb-2">
-            Three concept studies, each exploring a different relationship between length, width
-            and tail. Open any board in the studio to change its timber, fins and finish.
+            Three concept studies, each exploring a different relationship between length, width and
+            tail. Open any board in the studio to change its timber, fins and finish.
           </p>
         </div>
 

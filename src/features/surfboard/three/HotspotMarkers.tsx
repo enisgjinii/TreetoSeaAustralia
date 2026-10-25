@@ -14,6 +14,7 @@ const VISIBLE_BY_VIEW: Record<CameraPreset, HotspotId[]> = {
   deck: ["timber", "rail", "profile", "finish"],
   profile: ["rail", "profile"],
   bottom: ["fins", "rail"],
+  hand: [],
   detail: [],
 };
 

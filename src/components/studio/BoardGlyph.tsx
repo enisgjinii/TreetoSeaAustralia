@@ -15,12 +15,7 @@ export function BoardGlyph({
   className?: string;
 }) {
   return (
-    <svg
-      viewBox="0 0 40 64"
-      fill="none"
-      aria-hidden
-      className={cn("h-full w-auto", className)}
-    >
+    <svg viewBox="0 0 40 64" fill="none" aria-hidden className={cn("h-full w-auto", className)}>
       <path d={PATHS[variant]} fill="currentColor" opacity="0.06" />
       <path
         d={PATHS[variant]}
@@ -34,12 +29,7 @@ export function BoardGlyph({
 }
 
 export function FinGlyph({ count, className }: { count: number; className?: string }) {
-  const positions =
-    count === 2
-      ? [8, 26]
-      : count === 3
-        ? [5, 18, 31]
-        : [4, 13, 24, 33];
+  const positions = count === 2 ? [8, 26] : count === 3 ? [5, 18, 31] : [4, 13, 24, 33];
   return (
     <svg viewBox="0 0 40 26" fill="none" aria-hidden className={cn("h-6 w-auto", className)}>
       {positions.map((x, index) => {

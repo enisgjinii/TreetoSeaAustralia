@@ -50,12 +50,7 @@ export function pchip(points: ProfilePoint[], t: number): number {
   } else {
     slopes[0] = endSlope(deltas[0], deltas[1], hs[0], hs[1]);
     const last = points.length - 1;
-    slopes[last] = endSlope(
-      deltas[last - 1],
-      deltas[last - 2],
-      hs[last - 1],
-      hs[last - 2],
-    );
+    slopes[last] = endSlope(deltas[last - 1], deltas[last - 2], hs[last - 1], hs[last - 2]);
   }
 
   const h00 = 2 * s ** 3 - 3 * s ** 2 + 1;

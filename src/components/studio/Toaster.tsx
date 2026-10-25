@@ -13,9 +13,7 @@ export function Toaster() {
 
   useEffect(() => {
     if (!toasts.length) return;
-    const timers = toasts.map((toast) =>
-      window.setTimeout(() => dismiss(toast.id), 4600),
-    );
+    const timers = toasts.map((toast) => window.setTimeout(() => dismiss(toast.id), 4600));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [toasts, dismiss]);
 
@@ -27,7 +25,8 @@ export function Toaster() {
     >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => {
-          const Icon = toast.tone === "error" ? AlertCircle : toast.tone === "success" ? CheckCircle2 : Info;
+          const Icon =
+            toast.tone === "error" ? AlertCircle : toast.tone === "success" ? CheckCircle2 : Info;
           return (
             <motion.div
               key={toast.id}

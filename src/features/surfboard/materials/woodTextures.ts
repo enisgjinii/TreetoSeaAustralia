@@ -28,7 +28,15 @@ function mulberry32(seed: number) {
 
 function hexToRgb(hex: string) {
   const value = hex.replace("#", "");
-  const bigint = parseInt(value.length === 3 ? value.split("").map((c) => c + c).join("") : value, 16);
+  const bigint = parseInt(
+    value.length === 3
+      ? value
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : value,
+    16,
+  );
   return {
     r: (bigint >> 16) & 255,
     g: (bigint >> 8) & 255,
@@ -184,10 +192,7 @@ function drawWood(canvas: HTMLCanvasElement, timber: TimberPreset) {
     ctx.beginPath();
     for (let y = -20; y <= H + 20; y += 8) {
       const x =
-        half +
-        base +
-        bow * Math.sin((y / H) * Math.PI + phase) +
-        Math.sin(y * freq + phase) * amp;
+        half + base + bow * Math.sin((y / H) * Math.PI + phase) + Math.sin(y * freq + phase) * amp;
       if (y === -20) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -396,7 +401,8 @@ export function getWoodSwatch(timberId: TimberId) {
 }
 
 export function warmWoodTextures() {
-  const idle = window.requestIdleCallback ?? ((cb: IdleRequestCallback) => window.setTimeout(cb, 200));
+  const idle =
+    window.requestIdleCallback ?? ((cb: IdleRequestCallback) => window.setTimeout(cb, 200));
   idle(() => {
     (Object.keys(TIMBER_PRESETS) as TimberId[]).forEach((id) => getWoodTexture(id));
   });

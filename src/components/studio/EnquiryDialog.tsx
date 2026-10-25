@@ -4,12 +4,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioStore } from "@/stores/studio-store";
 import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
@@ -79,7 +74,11 @@ export function EnquiryDialog() {
     pushToast(
       ok
         ? { title: "Enquiry copied", description: "Paste it into your email app.", tone: "success" }
-        : { title: "Copy unavailable", description: "Your browser blocked clipboard access.", tone: "error" },
+        : {
+            title: "Copy unavailable",
+            description: "Your browser blocked clipboard access.",
+            tone: "error",
+          },
     );
   };
 

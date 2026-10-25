@@ -1,4 +1,4 @@
-export const BOARD_IDS = ["fish", "splinter", "gun"] as const;
+export const BOARD_IDS = ["splinter", "gun", "fish"] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
 
 export const TIMBER_IDS = ["natural", "cedar", "walnut"] as const;
@@ -10,7 +10,7 @@ export type FinSetupId = (typeof FIN_SETUP_IDS)[number];
 export const SURFACE_FINISH_IDS = ["oil", "satin", "gloss"] as const;
 export type SurfaceFinishId = (typeof SURFACE_FINISH_IDS)[number];
 
-export const CAMERA_PRESET_IDS = ["hero", "deck", "profile", "bottom", "detail"] as const;
+export const CAMERA_PRESET_IDS = ["hero", "deck", "profile", "bottom", "hand", "detail"] as const;
 export type CameraPreset = (typeof CAMERA_PRESET_IDS)[number];
 
 export const HOTSPOT_IDS = ["timber", "rail", "fins", "profile", "finish"] as const;

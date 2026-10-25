@@ -18,7 +18,10 @@ export function ClosingCta() {
             "radial-gradient(110% 80% at 70% 10%, rgba(90,140,150,0.32) 0%, rgba(18,58,72,0.18) 36%, rgba(14,18,20,0) 68%), radial-gradient(80% 60% at 20% 100%, rgba(185,139,93,0.18) 0%, rgba(14,18,20,0) 62%)",
         }}
       />
-      <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-[0.06]" />
+      <div
+        aria-hidden
+        className="grain-overlay pointer-events-none absolute inset-0 opacity-[0.06]"
+      />
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-8 left-1/2 w-full -translate-x-1/2 select-none whitespace-nowrap text-center font-display text-[clamp(5rem,18vw,18rem)] leading-none tracking-[-0.04em] text-white/[0.035]"

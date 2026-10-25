@@ -7,10 +7,7 @@ import { ArrowUpRight, Camera, ChevronDown, Download, RotateCcw } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
-import {
-  BOARD_LIST,
-  BOARD_PRESETS,
-} from "@/features/surfboard/presets/boards";
+import { BOARD_LIST, BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { TIMBER_LIST } from "@/features/surfboard/presets/timbers";
 import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
@@ -24,15 +21,7 @@ import { TimberSwatches } from "./TimberSwatches";
 type Option<T extends string | number> = { value: T; label: string };
 
 /** One line of the panel: title on the left, control on the right. */
-function Row({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: ReactNode;
-  children?: ReactNode;
-}) {
+function Row({ label, hint, children }: { label: string; hint?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex min-h-[52px] items-center justify-between gap-4">
       <div className="min-w-0">
@@ -244,7 +233,9 @@ export function Configurator({
           <div className="py-2">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-[13px] leading-none text-[var(--text)]">Timber</p>
-              <p className="text-[11px] leading-none text-[var(--text-muted)]">{timber.shortName}</p>
+              <p className="text-[11px] leading-none text-[var(--text-muted)]">
+                {timber.shortName}
+              </p>
             </div>
             <TimberSwatches value={config.timber} onChange={setTimber} className="mt-3" />
           </div>
@@ -349,7 +340,7 @@ export function Configurator({
             className="flex h-11 items-center justify-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--text)_6%,transparent)] text-[11px] font-medium text-[var(--text)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_9%,transparent)]"
           >
             <Camera className="size-3.5" strokeWidth={1.7} />
-            Share image
+            Export
           </motion.button>
         </div>
         <p className="mt-3 text-center text-[9px] leading-relaxed text-[var(--text-muted)]">

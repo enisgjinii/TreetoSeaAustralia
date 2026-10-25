@@ -6,7 +6,10 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { BoardConfig } from "@/features/surfboard/types";
 import { getBoardDimensions } from "@/features/surfboard/presets/boards";
-import { prepareFishGeometry, type FishGeometryResult } from "@/features/surfboard/geometry/fishBody";
+import {
+  prepareFishGeometry,
+  type FishGeometryResult,
+} from "@/features/surfboard/geometry/fishBody";
 import { getProceduralBoard } from "@/features/surfboard/geometry/procedural";
 import { sampleOutlineHalfWidth, sampleSurface } from "@/features/surfboard/geometry/surface";
 import { useWoodMaterial } from "@/features/surfboard/materials/useWoodMaterial";
@@ -34,13 +37,21 @@ interface ModelProps {
   position?: [number, number, number];
   autoRotate: boolean;
   interactive: boolean;
+  pose?: BoardPose;
+}
+
+/** A resting orientation for the board, e.g. carried under an arm. */
+export interface BoardPose {
+  x: number;
+  y: number;
+  z: number;
 }
 
 /** The parts of a configuration that belong to the outline itself. */
 type ShapeIdentity = Pick<BoardConfig, "board" | "lengthIn" | "fins">;
 
 /** Angular speed of the shape reveal, in radians per second. */
-const REVEAL_SPEED = 6;
+const REVEAL_SPEED = 7.6;
 const SWELL_SCALE = 0.07;
 const SWELL_LIFT = 0.022;
 const SWELL_DEPTH = 0.055;
@@ -192,16 +203,35 @@ function useBoardRotation(
   });
 }
 
-function FishModel({
-  config,
-  autoRotate,
-  interactive,
-}: Omit<ModelProps, "position">) {
+/** Eases the board into a pose instead of snapping it there. */
+function useBoardPose(
+  groupRef: React.RefObject<THREE.Group | null>,
+  pose: BoardPose | undefined,
+  reduced: boolean,
+) {
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+    // Lay the board down first, then tilt it toward the camera.
+    if (group.rotation.order !== "ZXY") group.rotation.order = "ZXY";
+    const damping = reduced ? 1000 : 4.6;
+    const step = Math.min(delta, 0.05);
+    group.rotation.x = THREE.MathUtils.damp(group.rotation.x, pose?.x ?? 0, damping, step);
+    group.rotation.y = THREE.MathUtils.damp(group.rotation.y, pose?.y ?? 0, damping, step);
+    group.rotation.z = THREE.MathUtils.damp(group.rotation.z, pose?.z ?? 0, damping, step);
+  });
+}
+
+function FishModel({ config, autoRotate, interactive }: Omit<ModelProps, "position">) {
   const fish = useFishGeometry();
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const reduced = useReducedMotion();
-  const material = useWoodMaterial({ timber: config.timber, surface: config.surface, reducedMotion: reduced });
+  const material = useWoodMaterial({
+    timber: config.timber,
+    surface: config.surface,
+    reducedMotion: reduced,
+  });
   const dims = getBoardDimensions(config.board, config.lengthIn);
   const scale = dims.lengthM / fish.baseLength;
 
@@ -231,16 +261,16 @@ function FishModel({
   );
 }
 
-function ProceduralModel({
-  config,
-  autoRotate,
-  interactive,
-}: Omit<ModelProps, "position">) {
+function ProceduralModel({ config, autoRotate, interactive }: Omit<ModelProps, "position">) {
   const result = useMemo(() => getProceduralBoard(config.board), [config.board]);
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const reduced = useReducedMotion();
-  const material = useWoodMaterial({ timber: config.timber, surface: config.surface, reducedMotion: reduced });
+  const material = useWoodMaterial({
+    timber: config.timber,
+    surface: config.surface,
+    reducedMotion: reduced,
+  });
   const dims = getBoardDimensions(config.board, config.lengthIn);
   const scale = dims.lengthM / result.baseLength;
 
@@ -270,23 +300,27 @@ function ProceduralModel({
   );
 }
 
-export function SurfboardModel({ config, position, autoRotate, interactive }: ModelProps) {
+export function SurfboardModel({ config, position, autoRotate, interactive, pose }: ModelProps) {
   const hydrated = useStudioStore((state) => state.hydrated);
   const reduced = useReducedMotion();
   // A restored configuration should simply appear; only a deliberate pick turns.
   const { shape, groupRef } = useShapeReveal(config, reduced || !hydrated);
+  const poseRef = useRef<THREE.Group>(null);
+  useBoardPose(poseRef, pose, reduced);
   const shown = useMemo(() => ({ ...config, ...shape }), [config, shape]);
 
   return (
     <group position={position}>
-      <group ref={groupRef}>
-        <Suspense fallback={null}>
-          {shown.board === "fish" ? (
-            <FishModel config={shown} autoRotate={autoRotate} interactive={interactive} />
-          ) : (
-            <ProceduralModel config={shown} autoRotate={autoRotate} interactive={interactive} />
-          )}
-        </Suspense>
+      <group ref={poseRef}>
+        <group ref={groupRef}>
+          <Suspense fallback={null}>
+            {shown.board === "fish" ? (
+              <FishModel config={shown} autoRotate={autoRotate} interactive={interactive} />
+            ) : (
+              <ProceduralModel config={shown} autoRotate={autoRotate} interactive={interactive} />
+            )}
+          </Suspense>
+        </group>
       </group>
     </group>
   );

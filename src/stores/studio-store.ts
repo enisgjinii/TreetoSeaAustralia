@@ -12,7 +12,11 @@ import type {
   SurfaceFinishId,
   TimberId,
 } from "@/features/surfboard/types";
-import { BOARD_PRESETS, getClosestLength, getDefaultLength } from "@/features/surfboard/presets/boards";
+import {
+  BOARD_PRESETS,
+  getClosestLength,
+  getDefaultLength,
+} from "@/features/surfboard/presets/boards";
 import {
   DEFAULT_COMPARE,
   DEFAULT_CONFIG,
@@ -47,11 +51,7 @@ interface StudioState {
   setCompareDimension: (dimension: CompareDimension) => void;
   setCompareVariant: (variant: string) => void;
   reset: () => void;
-  hydrate: (payload: {
-    config: BoardConfig;
-    view: CameraPreset;
-    compare: CompareState;
-  }) => void;
+  hydrate: (payload: { config: BoardConfig; view: CameraPreset; compare: CompareState }) => void;
 }
 
 export const useStudioStore = create<StudioState>((set, get) => ({
@@ -159,13 +159,19 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setCompareEnabled: (enabled) => {
     const { compare, config } = get();
     if (!enabled) {
-      set({ compare: { ...compare, enabled: false }, view: "hero", hotspot: null, autoRotate: false });
+      set({
+        compare: { ...compare, enabled: false },
+        view: "hero",
+        hotspot: null,
+        autoRotate: false,
+      });
       return;
     }
     const variant = getDefaultCompareVariant(compare.dimension, config);
     set({
       compare: { ...compare, enabled: true, variant },
-      view: compare.dimension === "timber" ? "deck" : compare.dimension === "fins" ? "bottom" : "hero",
+      view:
+        compare.dimension === "timber" ? "deck" : compare.dimension === "fins" ? "bottom" : "hero",
       hotspot: null,
       autoRotate: false,
     });

@@ -9,6 +9,7 @@ import { clamp } from "@/lib/utils";
 
 const zoomListeners = new Set<(factor: number) => void>();
 const resetListeners = new Set<() => void>();
+const paintListeners = new Set<() => void>();
 
 export function zoomStage(factor: number) {
   zoomListeners.forEach((listener) => listener(factor));
@@ -17,6 +18,14 @@ export function zoomStage(factor: number) {
 export function resetStageCamera() {
   resetListeners.forEach((listener) => listener());
 }
+
+/** A slow breath of the camera that runs alongside a fresh timber pour. */
+export function paintStageCamera() {
+  paintListeners.forEach((listener) => listener());
+}
+
+/** Matches the material's pour so picture and timber move as one. */
+const PAINT_DURATION = 1050;
 
 interface CameraRigProps {
   view: CameraPreset;
@@ -31,6 +40,8 @@ const VIEW_ANGLES: Record<CameraPreset, { yaw: number; pitch: number; zoom: numb
   deck: { yaw: 0.03, pitch: 0.015, zoom: 0.93 },
   profile: { yaw: Math.PI / 2 + 0.015, pitch: 0.035, zoom: 0.94 },
   bottom: { yaw: Math.PI - 0.06, pitch: -0.025, zoom: 0.93 },
+  // Carried under the arm: close, slightly above, three-quarter from behind.
+  hand: { yaw: 0.42, pitch: 0.26, zoom: 0.95 },
   detail: { yaw: 0.4, pitch: 0.04, zoom: 0.58 },
 };
 
@@ -65,7 +76,12 @@ const shortestAngle = (from: number, to: number) => {
   return ((((to - from + Math.PI) % turn) + turn) % turn) - Math.PI;
 };
 
-function presetState(view: CameraPreset, hotspot: HotspotId | null, length: number, compare: boolean) {
+function presetState(
+  view: CameraPreset,
+  hotspot: HotspotId | null,
+  length: number,
+  compare: boolean,
+) {
   const detail = view === "detail" && hotspot ? DETAIL_TARGETS[hotspot] : null;
   return {
     yaw: detail ? detail.yaw : VIEW_ANGLES[view].yaw,
@@ -90,6 +106,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
   const flight = useRef<ViewFlight | null>(null);
   const appliedZoom = useRef(VIEW_ANGLES.hero.zoom);
   const settled = useRef(false);
+  const paintStartedAt = useRef<number | null>(null);
 
   // Read through a ref so a flight always targets the freshest store state.
   const latest = useRef({ view, hotspot, length, compare, reduced });
@@ -152,11 +169,16 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
       dragPitch.current = 0;
       zoom.current = 1;
     };
+    const paint = () => {
+      paintStartedAt.current = performance.now();
+    };
     zoomListeners.add(listener);
     resetListeners.add(reset);
+    paintListeners.add(paint);
     return () => {
       zoomListeners.delete(listener);
       resetListeners.delete(reset);
+      paintListeners.delete(paint);
     };
   }, [launchFlight]);
 
@@ -219,6 +241,14 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
   useFrame((_, delta) => {
     const d = Math.min(delta, 0.05);
+    const now = performance.now();
+    let pour = 0;
+    if (paintStartedAt.current !== null) {
+      const progress = (now - paintStartedAt.current) / PAINT_DURATION;
+      if (progress >= 1 || reduced) paintStartedAt.current = null;
+      else pour = Math.sin(Math.PI * progress);
+    }
+
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 32;
     const vFov = THREE.MathUtils.degToRad(fov);
     const aspect = Math.max(0.45, size.width / Math.max(1, size.height));
@@ -226,11 +256,12 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     const horizontalFit = (compareSpan / 2 / Math.tan(vFov / 2) / aspect) * 1.24 + 0.2;
     const baseDistance = Math.max(verticalFit, horizontalFit);
 
-    const place = (distance: number, bank = 0) => {
-      const horizontal = Math.cos(pitch.current) * distance;
+    const place = (distance: number, bank = 0, pitchOffset = 0) => {
+      const elevation = pitch.current + pitchOffset;
+      const horizontal = Math.cos(elevation) * distance;
       camera.position.set(
         currentTarget.current.x + Math.sin(yaw.current) * horizontal,
-        currentTarget.current.y + Math.sin(pitch.current) * distance,
+        currentTarget.current.y + Math.sin(elevation) * distance,
         currentTarget.current.z + Math.cos(yaw.current) * horizontal,
       );
       camera.lookAt(currentTarget.current);
@@ -251,13 +282,17 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
       yaw.current = active.fromYaw + turn * eased;
       pitch.current = active.fromPitch + (active.toPitch - active.fromPitch) * eased;
-      target.current.set(0, active.fromTargetY + (active.toTargetY - active.fromTargetY) * eased, 0);
+      target.current.set(
+        0,
+        active.fromTargetY + (active.toTargetY - active.fromTargetY) * eased,
+        0,
+      );
       currentTarget.current.copy(target.current);
       appliedZoom.current = active.fromZoom + (active.toZoom - active.fromZoom) * eased;
 
       const dolly = reduced ? 0 : 0.16 * swell;
       const bank = reduced ? 0 : 0.03 * swell * Math.sign(turn || 1);
-      place(baseDistance * appliedZoom.current * (1 + dolly), bank);
+      place(baseDistance * appliedZoom.current * (1 + dolly), bank, -0.02 * pour);
 
       if (t >= 1) {
         yaw.current = active.toYaw;
@@ -286,7 +321,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     currentTarget.current.lerp(target.current, 1 - Math.exp(-lambda * d));
 
     appliedZoom.current = desiredZoom;
-    place(baseDistance * desiredZoom);
+    place(baseDistance * desiredZoom * (1 + 0.035 * pour), 0, -0.022 * pour);
   });
 
   return null;

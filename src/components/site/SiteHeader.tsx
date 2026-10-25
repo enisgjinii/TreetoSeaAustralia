@@ -4,12 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Bookmark, Moon, RotateCcw, Share2, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioStore } from "@/stores/studio-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
@@ -103,14 +98,22 @@ export function SiteHeader() {
     pushToast(
       ok
         ? { title: "Link copied", description: "Share this exact configuration.", tone: "success" }
-        : { title: "Copy unavailable", description: "Your browser blocked clipboard access.", tone: "error" },
+        : {
+            title: "Copy unavailable",
+            description: "Your browser blocked clipboard access.",
+            tone: "error",
+          },
     );
   };
 
   const handleReset = () => {
     reset();
     resetStageCamera();
-    pushToast({ title: "Studio reset", description: "Back to the first concept study.", tone: "info" });
+    pushToast({
+      title: "Studio reset",
+      description: "Back to the first concept study.",
+      tone: "info",
+    });
   };
 
   return (
@@ -122,7 +125,11 @@ export function SiteHeader() {
         className="fixed inset-x-0 top-0 z-50 h-16 bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] backdrop-blur-xl"
       >
         <div className="mx-auto flex h-full w-full max-w-[1800px] items-center justify-between gap-4 px-5 sm:px-8">
-          <a href="#top" className="flex shrink-0 items-center gap-3" aria-label="Tree to Sea — The Studio">
+          <a
+            href="#top"
+            className="flex shrink-0 items-center gap-3"
+            aria-label="Tree to Sea — The Studio"
+          >
             <span className="grid size-9 place-items-center rounded-full border border-[var(--line)] text-[var(--text)]">
               <TreeMark className="size-[18px]" />
             </span>
@@ -149,7 +156,7 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-0.5 sm:gap-1">
-            <HeaderAction label="Save" icon={Bookmark} onClick={takeSnapshot} />
+            <HeaderAction label="Export" icon={Bookmark} onClick={takeSnapshot} />
             <HeaderAction label="Share" icon={Share2} onClick={share} />
             <HeaderAction label="Reset" icon={RotateCcw} onClick={handleReset} />
             <span aria-hidden className="mx-1.5 hidden h-5 w-px bg-[var(--line)] sm:block" />
@@ -183,17 +190,17 @@ export function SiteHeader() {
             <div>
               <p className="text-[11px] font-semibold text-[var(--text)]">What it is not</p>
               <p className="mt-1">
-                A manufacturing specification, a product range, or an offer of sale. No prices,
-                lead times, availability or performance claims are represented.
+                A manufacturing specification, a product range, or an offer of sale. No prices, lead
+                times, availability or performance claims are represented.
               </p>
             </div>
             <div>
               <p className="text-[11px] font-semibold text-[var(--text)]">Model provenance</p>
               <p className="mt-1">
                 The Traditional Fish body is based on a supplied reference mesh — the Ventana
-                Boneyard Treefish 6&apos;6&quot; — re-materialed for this concept. The Splinter and Indo
-                Gun are procedurally generated forms. None of the models are Tree to Sea assets or
-                manufacturing data.
+                Boneyard Treefish 6&apos;6&quot; — re-materialed for this concept. The Splinter and
+                Indo Gun are procedurally generated forms. None of the models are Tree to Sea assets
+                or manufacturing data.
               </p>
             </div>
             <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4 sm:flex-row">

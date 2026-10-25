@@ -22,7 +22,12 @@ export function SiteFooter() {
                     strokeWidth="1.1"
                     strokeLinecap="round"
                   />
-                  <path d="M7 20h10" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+                  <path
+                    d="M7 20h10"
+                    stroke="currentColor"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </span>
               <div>
@@ -62,8 +67,8 @@ export function SiteFooter() {
             </p>
             <p className="mt-4 text-[10px] leading-[1.75] text-[var(--text-secondary)]">
               Not an official Tree to Sea product or website. No prices or availability are
-              represented. Reference mesh: Ventana Boneyard Treefish 6&apos;6&quot;, supplied for this
-              concept — not a Tree to Sea asset.
+              represented. Reference mesh: Ventana Boneyard Treefish 6&apos;6&quot;, supplied for
+              this concept — not a Tree to Sea asset.
             </p>
             <a
               href="#top"

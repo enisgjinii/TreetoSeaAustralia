@@ -37,10 +37,7 @@ export function sampleSurface(
 }
 
 /** Sample the outline's positive half-width at a local y position. */
-export function sampleOutlineHalfWidth(
-  geometry: THREE.BufferGeometry,
-  y: number,
-): number | null {
+export function sampleOutlineHalfWidth(geometry: THREE.BufferGeometry, y: number): number | null {
   const mesh = getMesh(geometry);
   origin.set(20, y, 0);
   direction.set(-1, 0, 0);

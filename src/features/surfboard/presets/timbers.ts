@@ -51,10 +51,7 @@ export const TIMBER_PRESETS: Record<TimberId, TimberPreset> = {
 export const TIMBER_LIST = [TIMBER_PRESETS.natural, TIMBER_PRESETS.cedar, TIMBER_PRESETS.walnut];
 
 export const TIMBER_SWATCH_GRADIENTS: Record<TimberId, string> = {
-  natural:
-    "linear-gradient(135deg, #e4c9a1 0%, #c7a272 35%, #b0895c 65%, #8a603d 100%)",
-  cedar:
-    "linear-gradient(135deg, #d99a6b 0%, #b8734e 35%, #a96c48 65%, #6b3a24 100%)",
-  walnut:
-    "linear-gradient(135deg, #a87a56 0%, #7d573e 35%, #745039 65%, #3d261a 100%)",
+  natural: "linear-gradient(135deg, #e4c9a1 0%, #c7a272 35%, #b0895c 65%, #8a603d 100%)",
+  cedar: "linear-gradient(135deg, #d99a6b 0%, #b8734e 35%, #a96c48 65%, #6b3a24 100%)",
+  walnut: "linear-gradient(135deg, #a87a56 0%, #7d573e 35%, #745039 65%, #3d261a 100%)",
 };

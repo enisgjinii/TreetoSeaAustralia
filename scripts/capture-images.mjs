@@ -10,13 +10,25 @@ const browser = await chromium.launch({
 fs.mkdirSync("public/images", { recursive: true });
 
 const shots = [
-  { file: "board-fish.jpg", query: "board=fish&length=78&timber=natural&fins=twin&surface=satin&view=hero" },
-  { file: "board-splinter.jpg", query: "board=splinter&length=86&timber=cedar&fins=thruster&surface=satin&view=hero" },
-  { file: "board-gun.jpg", query: "board=gun&length=102&timber=walnut&fins=thruster&surface=gloss&view=hero" },
+  {
+    file: "board-fish.jpg",
+    query: "board=fish&length=78&timber=natural&fins=twin&surface=satin&view=hero",
+  },
+  {
+    file: "board-splinter.jpg",
+    query: "board=splinter&length=86&timber=cedar&fins=thruster&surface=satin&view=hero",
+  },
+  {
+    file: "board-gun.jpg",
+    query: "board=gun&length=102&timber=walnut&fins=thruster&surface=gloss&view=hero",
+  },
 ];
 
 for (const shot of shots) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 1500 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 1500 },
+    deviceScaleFactor: 1,
+  });
   page.on("pageerror", (err) => console.log(`[pageerror:${shot.file}] ${err.message}`));
   await page.goto(`http://localhost:3000/capture?${shot.query}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(4500);

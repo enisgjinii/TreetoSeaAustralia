@@ -28,7 +28,8 @@ export function HotspotCard() {
 
   const definition = hotspot ? HOTSPOTS[hotspot] : null;
   const index = hotspot ? HOTSPOT_LIST.findIndex((item) => item.id === hotspot) : -1;
-  const previous = index >= 0 ? HOTSPOT_LIST[(index - 1 + HOTSPOT_LIST.length) % HOTSPOT_LIST.length] : null;
+  const previous =
+    index >= 0 ? HOTSPOT_LIST[(index - 1 + HOTSPOT_LIST.length) % HOTSPOT_LIST.length] : null;
   const next = index >= 0 ? HOTSPOT_LIST[(index + 1) % HOTSPOT_LIST.length] : null;
 
   return (

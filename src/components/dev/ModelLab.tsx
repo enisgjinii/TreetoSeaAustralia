@@ -1,7 +1,13 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  OrbitControls,
+  useGLTF,
+} from "@react-three/drei";
 import { Suspense, useMemo } from "react";
 import * as THREE from "three";
 
@@ -18,7 +24,11 @@ function Model() {
       const b = geom.boundingBox!;
       geom.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2);
       m.geometry = geom;
-      m.material = new THREE.MeshStandardMaterial({ color: "#c99a66", roughness: 0.4, metalness: 0 });
+      m.material = new THREE.MeshStandardMaterial({
+        color: "#c99a66",
+        roughness: 0.4,
+        metalness: 0,
+      });
       g.add(m);
     }
     return g;

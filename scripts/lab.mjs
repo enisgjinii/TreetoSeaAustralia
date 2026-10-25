@@ -7,7 +7,10 @@ const browser = await chromium.launch({
   headless: true,
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 1,
+});
 page.on("console", (msg) => console.log(`[console:${msg.type()}] ${msg.text()}`));
 page.on("pageerror", (err) => console.log(`[pageerror] ${err.message}`));
 await page.goto("http://localhost:3000/model-lab", { waitUntil: "networkidle" });
