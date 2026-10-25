@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Stage chrome recedes behind the ocean journey: soft focus instead of a hard fade. */
+export const journeyVeil = "opacity-40 blur-[8px]";
+
 export function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }

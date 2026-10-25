@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { CameraPreset } from "@/features/surfboard/types";
-import { cn } from "@/lib/utils";
+import { cn, journeyVeil } from "@/lib/utils";
 import { ViewGlyph } from "./ViewGlyph";
 
 const VIEWS: Array<{ id: CameraPreset; label: string }> = [
@@ -25,8 +25,8 @@ export function ViewRail() {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-y-0 right-3 z-30 flex items-center transition-opacity duration-500 lg:right-5",
-        dimmed && "opacity-25",
+        "pointer-events-none absolute inset-y-0 right-3 z-30 flex items-center transition-[opacity,filter] duration-500 lg:right-5",
+        dimmed && journeyVeil,
       )}
     >
       <motion.div

@@ -19,7 +19,7 @@ import { useStudioActions } from "@/hooks/useStudioActions";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
 import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
-import { cn } from "@/lib/utils";
+import { cn, journeyVeil } from "@/lib/utils";
 import { springSoft } from "@/lib/motion";
 
 const DIMENSION_LABEL: Record<CompareDimension, string> = {
@@ -216,8 +216,8 @@ export function ControlBar({
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 220, damping: 26, delay: 0.4 }}
       className={cn(
-        "stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 transition-opacity duration-500 lg:bottom-4",
-        dimmed && "opacity-25",
+        "stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 transition-[opacity,filter] duration-500 lg:bottom-4",
+        dimmed && journeyVeil,
       )}
     >
       <div

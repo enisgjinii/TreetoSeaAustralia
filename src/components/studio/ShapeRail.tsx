@@ -5,7 +5,7 @@ import { BOARD_LIST } from "@/features/surfboard/presets/boards";
 import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
 import { springSoft } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, journeyVeil } from "@/lib/utils";
 import { BoardGlyph } from "./BoardGlyph";
 import { TimberSwatches } from "./TimberSwatches";
 import { FinishSwatches } from "./FinishSwatches";
@@ -39,8 +39,8 @@ export function ShapeRail() {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-y-0 left-5 z-30 hidden items-center transition-opacity duration-500 lg:flex",
-        dimmed && "opacity-25",
+        "pointer-events-none absolute inset-y-0 left-5 z-30 hidden items-center transition-[opacity,filter] duration-500 lg:flex",
+        dimmed && journeyVeil,
       )}
     >
       <div className="flex w-[196px] flex-col items-center gap-4">

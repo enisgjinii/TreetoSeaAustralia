@@ -17,7 +17,7 @@ import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
 import { springSettle, springSoft } from "@/lib/motion";
-import { cn, formatFeetInches } from "@/lib/utils";
+import { cn, formatFeetInches, journeyVeil } from "@/lib/utils";
 
 const SurfboardCanvas = dynamic(() => import("@/features/surfboard/three/SurfboardCanvas"), {
   ssr: false,
@@ -90,8 +90,8 @@ export function StudioStage() {
             exit={{ opacity: 0, y: 10 }}
             transition={springSettle}
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 hidden justify-center gap-2 px-4 transition-opacity duration-500 sm:flex lg:bottom-[84px]",
-              dimmed && "opacity-30",
+              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 hidden justify-center gap-2 px-4 transition-[opacity,filter] duration-500 sm:flex lg:bottom-[84px]",
+              dimmed && journeyVeil,
             )}
           >
             {[
@@ -132,8 +132,8 @@ export function StudioStage() {
             exit={{ opacity: 0, y: 10 }}
             transition={springSettle}
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-4 transition-opacity duration-500 lg:bottom-[84px]",
-              dimmed && "opacity-30",
+              "pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-4 transition-[opacity,filter] duration-500 lg:bottom-[84px]",
+              dimmed && journeyVeil,
             )}
           >
             <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--hairline)] p-1 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.3)]">

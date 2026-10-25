@@ -10,12 +10,13 @@ import { TIMBER_LIST, TIMBER_SWATCH_GRADIENTS } from "@/features/surfboard/prese
 import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
 import { useWoodSwatches } from "@/features/surfboard/materials/useWoodSwatches";
-import { cn, formatFeetInches } from "@/lib/utils";
+import { cn, formatFeetInches, journeyVeil } from "@/lib/utils";
 import { transitionBase, transitionFast } from "@/lib/motion";
 
 export function MobileSheet() {
   const expanded = useUiStore((state) => state.sheetExpanded);
   const setExpanded = useUiStore((state) => state.setSheetExpanded);
+  const playing = useUiStore((state) => state.cinematic === "playing");
   const config = useStudioStore((state) => state.config);
   const swatches = useWoodSwatches();
 
@@ -53,10 +54,11 @@ export function MobileSheet() {
 
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden border-t border-[var(--hairline)] transition-[height] duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] lg:hidden",
+          "absolute inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden border-t border-[var(--hairline)] transition-[height,opacity,filter] duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] lg:hidden",
           expanded
             ? "h-[92%] rounded-t-[28px] bg-[var(--surface)]"
             : "h-[76px] rounded-t-[22px] bg-[var(--glass-strong)] backdrop-blur-2xl",
+          playing && journeyVeil,
         )}
       >
         {expanded ? (
