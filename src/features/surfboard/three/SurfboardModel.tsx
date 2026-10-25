@@ -12,7 +12,6 @@ import { sampleOutlineHalfWidth, sampleSurface } from "@/features/surfboard/geom
 import { useWoodMaterial } from "@/features/surfboard/materials/useWoodMaterial";
 import { useReducedMotion } from "@/hooks/useThemeMode";
 import { Fins } from "./Fins";
-import { HotspotProjector } from "./HotspotMarkers";
 
 const fishCache = new WeakMap<THREE.BufferGeometry, FishGeometryResult>();
 
@@ -33,7 +32,6 @@ interface ModelProps {
   config: BoardConfig;
   position?: [number, number, number];
   autoRotate: boolean;
-  showHotspots: boolean;
   interactive: boolean;
 }
 
@@ -62,7 +60,6 @@ function FishModel({
   config,
   position,
   autoRotate,
-  showHotspots,
   interactive,
 }: ModelProps) {
   const fish = useFishGeometry();
@@ -75,10 +72,6 @@ function FishModel({
 
   useBoardRotation(groupRef, autoRotate, interactive);
 
-  const sampleDeck = useCallback(
-    (x: number, y: number) => sampleSurface(fish.geometry, x, y, "deck"),
-    [fish.geometry],
-  );
   const sampleBottom = useCallback(
     (x: number, y: number) => sampleSurface(fish.geometry, x, y, "bottom"),
     [fish.geometry],
@@ -99,15 +92,6 @@ function FishModel({
         sampleBottom={sampleBottom}
         sampleHalfWidth={sampleHalfWidth}
       />
-      <HotspotProjector
-        baseLength={fish.baseLength}
-        baseWidth={fish.baseWidth}
-        sampleDeck={sampleDeck}
-        sampleBottom={sampleBottom}
-        sampleHalfWidth={sampleHalfWidth}
-        boardRef={meshRef}
-        visible={showHotspots}
-      />
     </group>
   );
 }
@@ -116,7 +100,6 @@ function ProceduralModel({
   config,
   position,
   autoRotate,
-  showHotspots,
   interactive,
 }: ModelProps) {
   const result = useMemo(() => getProceduralBoard(config.board), [config.board]);
@@ -129,10 +112,6 @@ function ProceduralModel({
 
   useBoardRotation(groupRef, autoRotate, interactive);
 
-  const sampleDeck = useCallback(
-    (x: number, y: number) => sampleSurface(result.geometry, x, y, "deck"),
-    [result.geometry],
-  );
   const sampleBottom = useCallback(
     (x: number, y: number) => sampleSurface(result.geometry, x, y, "bottom"),
     [result.geometry],
@@ -152,15 +131,6 @@ function ProceduralModel({
         timber={config.timber}
         sampleBottom={sampleBottom}
         sampleHalfWidth={sampleHalfWidth}
-      />
-      <HotspotProjector
-        baseLength={result.baseLength}
-        baseWidth={result.baseWidth}
-        sampleDeck={sampleDeck}
-        sampleBottom={sampleBottom}
-        sampleHalfWidth={sampleHalfWidth}
-        boardRef={meshRef}
-        visible={showHotspots}
       />
     </group>
   );

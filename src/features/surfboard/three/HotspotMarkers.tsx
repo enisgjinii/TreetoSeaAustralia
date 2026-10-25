@@ -148,7 +148,7 @@ export function HotspotLayer() {
             title={definition.shortTitle}
             style={{ opacity: 0, pointerEvents: "none" }}
             className={cn(
-              "absolute left-0 top-0 grid size-[26px] place-items-center rounded-full border text-[10px] font-medium tabular-nums tracking-[0.02em] shadow-[0_4px_14px_rgba(15,20,22,0.28)] transition-[background-color,border-color,color,scale] duration-300",
+              "absolute left-0 top-0 grid size-[26px] place-items-center rounded-full border shadow-[0_4px_14px_rgba(15,20,22,0.28)] transition-[background-color,border-color,color,scale] duration-300",
               active
                 ? "scale-110 border-[#f8f7f4] bg-[var(--ocean)] text-white"
                 : "border-white/85 bg-[color-mix(in_srgb,var(--text)_88%,transparent)] text-[var(--bg)] hover:scale-110 hover:bg-[var(--ocean)] hover:text-white",
@@ -160,7 +160,7 @@ export function HotspotLayer() {
                 className="absolute inset-0 rounded-full border border-current opacity-40 [animation:pulse-ring_2.8s_ease-out_infinite]"
               />
             )}
-            {definition.index}
+            <span aria-hidden className="size-[5px] rounded-full bg-current" />
           </button>
         );
       })}

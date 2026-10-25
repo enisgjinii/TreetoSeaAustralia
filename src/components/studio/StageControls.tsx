@@ -3,7 +3,6 @@
 import {
   Camera,
   Eye,
-  EyeOff,
   Maximize2,
   Minimize2,
   RotateCcw,
@@ -14,6 +13,7 @@ import {
   ArrowDownToLine,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { motion } from "motion/react";
 import { useStudioStore } from "@/stores/studio-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
@@ -42,20 +42,23 @@ function DockIcon({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <motion.button
           type="button"
           onClick={onClick}
           aria-label={label}
           aria-pressed={active}
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.9 }}
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-full transition duration-200",
+            "grid size-8 shrink-0 place-items-center rounded-full transition-colors duration-200",
             active
               ? "bg-[var(--ocean-soft)] text-[var(--ocean)]"
               : "text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]",
           )}
         >
           {children}
-        </button>
+        </motion.button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
@@ -71,47 +74,52 @@ export function StageDock({
 }) {
   const view = useStudioStore((state) => state.view);
   const autoRotate = useStudioStore((state) => state.autoRotate);
-  const detailsVisible = useStudioStore((state) => state.detailsVisible);
   const setView = useStudioStore((state) => state.setView);
   const toggleAutoRotate = useStudioStore((state) => state.toggleAutoRotate);
-  const toggleDetails = useStudioStore((state) => state.toggleDetails);
   const { takeSnapshot } = useStudioActions();
 
   return (
-    <div className="stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 lg:bottom-4 lg:right-[396px] xl:right-[424px]">
+    <motion.div
+      initial={{ opacity: 0, y: 22 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 220, damping: 26, delay: 0.45 }}
+      className="stage-dock pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-3 lg:bottom-4 lg:left-[380px] lg:right-[396px] xl:left-[452px] xl:right-[424px]"
+    >
       <div className="glass pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--hairline)] p-1 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.35)] hide-scrollbar">
         {VIEWS.map((item) => {
           const Icon = item.icon;
           const active = view === item.id;
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
               onClick={() => setView(item.id)}
               aria-label={`${item.label} view`}
               aria-pressed={active}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 420, damping: 26 }}
               className={cn(
-                "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition duration-200 sm:px-3",
+                "relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors duration-200 sm:px-3.5",
                 active
-                  ? "bg-[var(--text)] text-[var(--bg)]"
+                  ? "text-[var(--bg)]"
                   : "text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]",
               )}
             >
-              <Icon className="size-3.5" />
-              <span className="hidden sm:inline">{item.label}</span>
-            </button>
+              {active && (
+                <motion.span
+                  layoutId="stage-dock-active"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-full bg-[var(--text)]"
+                />
+              )}
+              <Icon className="relative z-10 size-3.5" />
+              <span className="relative z-10 hidden sm:inline">{item.label}</span>
+            </motion.button>
           );
         })}
 
         <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line)]" />
 
-        <DockIcon
-          label={detailsVisible ? "Hide detail points" : "Show detail points"}
-          active={detailsVisible}
-          onClick={toggleDetails}
-        >
-          {detailsVisible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-        </DockIcon>
         <DockIcon label="Auto-rotate" active={autoRotate} onClick={toggleAutoRotate}>
           <RotateCw className={cn("size-4", autoRotate && "animate-[spin_7s_linear_infinite]")} />
         </DockIcon>
@@ -135,6 +143,6 @@ export function StageDock({
           {fullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
         </DockIcon>
       </div>
-    </div>
+    </motion.div>
   );
 }

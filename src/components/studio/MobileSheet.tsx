@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Configurator } from "./Configurator";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -10,6 +11,7 @@ import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
 import { useWoodSwatches } from "@/features/surfboard/materials/useWoodSwatches";
 import { cn, formatFeetInches } from "@/lib/utils";
+import { transitionBase, transitionFast } from "@/lib/motion";
 
 export function MobileSheet() {
   const expanded = useUiStore((state) => state.sheetExpanded);
@@ -34,14 +36,20 @@ export function MobileSheet() {
 
   return (
     <>
-      {expanded && (
-        <button
-          type="button"
-          aria-label="Collapse configurator"
-          onClick={() => setExpanded(false)}
-          className="absolute inset-0 z-30 bg-black/20 backdrop-blur-[2px] lg:hidden"
-        />
-      )}
+      <AnimatePresence>
+        {expanded && (
+          <motion.button
+            type="button"
+            aria-label="Collapse configurator"
+            onClick={() => setExpanded(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={transitionFast}
+            className="absolute inset-0 z-30 bg-black/20 backdrop-blur-[2px] lg:hidden"
+          />
+        )}
+      </AnimatePresence>
 
       <div
         className={cn(
@@ -52,13 +60,23 @@ export function MobileSheet() {
         )}
       >
         {expanded ? (
-          <Configurator inSheet onClose={() => setExpanded(false)} />
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...transitionBase, delay: 0.08 }}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <Configurator inSheet onClose={() => setExpanded(false)} />
+          </motion.div>
         ) : (
-          <button
+          <motion.button
             type="button"
             onClick={() => setExpanded(true)}
             aria-expanded={expanded}
             aria-controls="mobile-configurator"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={transitionBase}
             className="relative flex h-[76px] w-full items-center justify-between gap-3 px-5 pt-2 text-left"
           >
             <span
@@ -87,7 +105,7 @@ export function MobileSheet() {
             <span className="inline-flex h-8 shrink-0 items-center rounded-full bg-[var(--text)] px-3.5 text-[10px] font-medium text-[var(--bg)]">
               Configure
             </span>
-          </button>
+          </motion.button>
         )}
       </div>
     </>

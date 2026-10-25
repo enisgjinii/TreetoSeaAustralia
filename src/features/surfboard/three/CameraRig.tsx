@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { CameraPreset, HotspotId } from "@/features/surfboard/types";
@@ -42,6 +42,39 @@ const DETAIL_TARGETS: Record<HotspotId, { y: number; yaw: number; zoom: number }
   finish: { y: 0.06, yaw: -0.36, zoom: 0.58 },
 };
 
+/** A one-shot cinematic move between two camera presets. */
+type ViewFlight = {
+  startedAt: number;
+  duration: number;
+  fromYaw: number;
+  fromPitch: number;
+  fromZoom: number;
+  fromTargetY: number;
+  toYaw: number;
+  toPitch: number;
+  toZoom: number;
+  toTargetY: number;
+};
+
+const easeInOutQuart = (t: number) =>
+  t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+
+/** Shortest signed angle, so the rig never spins the long way round. */
+const shortestAngle = (from: number, to: number) => {
+  const turn = Math.PI * 2;
+  return ((((to - from + Math.PI) % turn) + turn) % turn) - Math.PI;
+};
+
+function presetState(view: CameraPreset, hotspot: HotspotId | null, length: number, compare: boolean) {
+  const detail = view === "detail" && hotspot ? DETAIL_TARGETS[hotspot] : null;
+  return {
+    yaw: detail ? detail.yaw : VIEW_ANGLES[view].yaw,
+    pitch: detail ? 0.045 : VIEW_ANGLES[view].pitch,
+    zoom: detail ? detail.zoom : VIEW_ANGLES[view].zoom,
+    targetY: compare ? 0 : detail ? (length / 2) * detail.y : 0,
+  };
+}
+
 export function CameraRig({ view, hotspot, length, compare, compareSpan }: CameraRigProps) {
   const { camera, gl, size } = useThree();
   const reduced = useReducedMotion();
@@ -54,20 +87,67 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
   const currentTarget = useRef(new THREE.Vector3(0, 0, 0));
   const dragging = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
+  const flight = useRef<ViewFlight | null>(null);
+  const appliedZoom = useRef(VIEW_ANGLES.hero.zoom);
+  const settled = useRef(false);
+
+  // Read through a ref so a flight always targets the freshest store state.
+  const latest = useRef({ view, hotspot, length, compare, reduced });
+  latest.current = { view, hotspot, length, compare, reduced };
+
+  const applyPreset = useCallback(() => {
+    const next = latest.current;
+    const to = presetState(next.view, next.hotspot, next.length, next.compare);
+    yaw.current = to.yaw;
+    pitch.current = to.pitch;
+    target.current.set(0, to.targetY, 0);
+    currentTarget.current.set(0, to.targetY, 0);
+    appliedZoom.current = to.zoom;
+  }, []);
+
+  const launchFlight = useCallback(() => {
+    const next = latest.current;
+    const to = presetState(next.view, next.hotspot, next.length, next.compare);
+    const turn = Math.abs(shortestAngle(yaw.current, to.yaw));
+    const alreadyThere =
+      turn < 0.001 &&
+      Math.abs(to.pitch - pitch.current) < 0.001 &&
+      Math.abs(to.zoom - appliedZoom.current) < 0.001 &&
+      Math.abs(to.targetY - target.current.y) < 0.001;
+    if (alreadyThere) return;
+
+    flight.current = {
+      startedAt: performance.now(),
+      duration: next.reduced ? 0 : 900,
+      fromYaw: yaw.current,
+      fromPitch: pitch.current,
+      fromZoom: appliedZoom.current,
+      fromTargetY: target.current.y,
+      toYaw: to.yaw,
+      toPitch: to.pitch,
+      toZoom: to.zoom,
+      toTargetY: to.targetY,
+    };
+  }, []);
 
   useEffect(() => {
-    yaw.current = VIEW_ANGLES[view].yaw;
-    pitch.current = VIEW_ANGLES[view].pitch;
     dragYaw.current = 0;
     dragPitch.current = 0;
     zoom.current = 1;
-  }, [view, hotspot]);
+    if (!settled.current) {
+      settled.current = true;
+      applyPreset();
+      return;
+    }
+    launchFlight();
+  }, [view, hotspot, applyPreset, launchFlight]);
 
   useEffect(() => {
     const listener = (factor: number) => {
       zoom.current = clamp(zoom.current * factor, 0.55, 1.85);
     };
     const reset = () => {
+      launchFlight();
       dragYaw.current = 0;
       dragPitch.current = 0;
       zoom.current = 1;
@@ -78,7 +158,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
       zoomListeners.delete(listener);
       resetListeners.delete(reset);
     };
-  }, []);
+  }, [launchFlight]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -87,6 +167,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
+      flight.current = null;
       dragging.current = true;
       lastPointer.current = { x: event.clientX, y: event.clientY };
       el.style.cursor = "grabbing";
@@ -110,9 +191,11 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      flight.current = null;
       zoom.current = clamp(zoom.current * (1 + event.deltaY * 0.0011), 0.55, 1.85);
     };
     const onDoubleClick = () => {
+      launchFlight();
       dragYaw.current = 0;
       dragPitch.current = 0;
       zoom.current = 1;
@@ -132,7 +215,7 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("dblclick", onDoubleClick);
     };
-  }, [gl]);
+  }, [gl, launchFlight]);
 
   useFrame((_, delta) => {
     const d = Math.min(delta, 0.05);
@@ -142,6 +225,46 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     const verticalFit = (length / 2 / Math.tan(vFov / 2)) * 1.26 + 0.3;
     const horizontalFit = (compareSpan / 2 / Math.tan(vFov / 2) / aspect) * 1.24 + 0.2;
     const baseDistance = Math.max(verticalFit, horizontalFit);
+
+    const place = (distance: number, bank = 0) => {
+      const horizontal = Math.cos(pitch.current) * distance;
+      camera.position.set(
+        currentTarget.current.x + Math.sin(yaw.current) * horizontal,
+        currentTarget.current.y + Math.sin(pitch.current) * distance,
+        currentTarget.current.z + Math.cos(yaw.current) * horizontal,
+      );
+      camera.lookAt(currentTarget.current);
+      if (bank !== 0) camera.rotateZ(bank);
+    };
+
+    // A view change plays as one scripted move: swing on the shortest arc,
+    // pull back through the middle of the turn, bank slightly, then settle.
+    const active = flight.current;
+    if (active) {
+      const t =
+        active.duration <= 0
+          ? 1
+          : clamp((performance.now() - active.startedAt) / active.duration, 0, 1);
+      const eased = easeInOutQuart(t);
+      const swell = Math.sin(Math.PI * t);
+      const turn = shortestAngle(active.fromYaw, active.toYaw);
+
+      yaw.current = active.fromYaw + turn * eased;
+      pitch.current = active.fromPitch + (active.toPitch - active.fromPitch) * eased;
+      target.current.set(0, active.fromTargetY + (active.toTargetY - active.fromTargetY) * eased, 0);
+      currentTarget.current.copy(target.current);
+      appliedZoom.current = active.fromZoom + (active.toZoom - active.fromZoom) * eased;
+
+      const dolly = reduced ? 0 : 0.16 * swell;
+      const bank = reduced ? 0 : 0.03 * swell * Math.sign(turn || 1);
+      place(baseDistance * appliedZoom.current * (1 + dolly), bank);
+
+      if (t >= 1) {
+        yaw.current = active.toYaw;
+        flight.current = null;
+      }
+      return;
+    }
 
     const detail = view === "detail" && hotspot ? DETAIL_TARGETS[hotspot] : null;
     const desiredYaw = (detail ? detail.yaw : VIEW_ANGLES[view].yaw) + dragYaw.current;
@@ -162,14 +285,8 @@ export function CameraRig({ view, hotspot, length, compare, compareSpan }: Camer
     target.current.z = THREE.MathUtils.damp(target.current.z, desiredTarget.z, lambda, d);
     currentTarget.current.lerp(target.current, 1 - Math.exp(-lambda * d));
 
-    const distance = baseDistance * desiredZoom;
-    const horizontal = Math.cos(pitch.current) * distance;
-    camera.position.set(
-      currentTarget.current.x + Math.sin(yaw.current) * horizontal,
-      currentTarget.current.y + Math.sin(pitch.current) * distance,
-      currentTarget.current.z + Math.cos(yaw.current) * horizontal,
-    );
-    camera.lookAt(currentTarget.current);
+    appliedZoom.current = desiredZoom;
+    place(baseDistance * desiredZoom);
   });
 
   return null;

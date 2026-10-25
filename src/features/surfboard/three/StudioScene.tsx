@@ -58,7 +58,6 @@ export function StudioScene() {
   const hotspot = useStudioStore((state) => state.hotspot);
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
-  const detailsVisible = useStudioStore((state) => state.detailsVisible);
   const { theme } = useThemeMode();
   const shadowTexture = useShadowTexture();
 
@@ -114,7 +113,6 @@ export function StudioScene() {
           config={config}
           position={enabled ? [-offset, 0, 0] : [0, 0, 0]}
           autoRotate={autoRotate}
-          showHotspots={detailsVisible && !enabled}
           interactive={!enabled}
         />
         {enabled && (
@@ -122,7 +120,6 @@ export function StudioScene() {
             config={compareConfig}
             position={[offset, 0, 0]}
             autoRotate={false}
-            showHotspots={false}
             interactive={false}
           />
         )}

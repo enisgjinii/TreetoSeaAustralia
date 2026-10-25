@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Info, Moon, Sun } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, Bookmark, Moon, RotateCcw, Share2, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,7 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useUiStore } from "@/stores/ui-store";
+import { useStudioStore } from "@/stores/studio-store";
+import { useStudioActions } from "@/hooks/useStudioActions";
 import { useThemeMode } from "@/hooks/useThemeMode";
+import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
+import { copyText } from "@/lib/utils";
+import { springSettle, springSoft, transitionBase } from "@/lib/motion";
 
 function TreeMark({ className }: { className?: string }) {
   return (
@@ -29,62 +35,128 @@ function TreeMark({ className }: { className?: string }) {
 export function ThemeToggle() {
   const { theme, toggle } = useThemeMode();
   return (
-    <button
+    <motion.button
       type="button"
       onClick={toggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} appearance`}
-      className="grid size-9 place-items-center rounded-full text-[var(--text-secondary)] transition duration-200 hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]"
+      whileTap={{ scale: 0.9 }}
+      transition={springSoft}
+      className="grid size-9 place-items-center rounded-full border border-[var(--line)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--line-strong)] hover:text-[var(--text)]"
     >
-      {theme === "dark" ? <Sun className="size-[17px]" /> : <Moon className="size-[17px]" />}
-    </button>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={theme}
+          initial={{ opacity: 0, rotate: -50, scale: 0.55 }}
+          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+          exit={{ opacity: 0, rotate: 50, scale: 0.55 }}
+          transition={transitionBase}
+          className="grid place-items-center"
+        >
+          {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        </motion.span>
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
+function HeaderAction({
+  label,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  icon: typeof Bookmark;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: 0.96 }}
+      transition={springSoft}
+      className="inline-flex h-9 items-center gap-2 rounded-full px-2.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)] hover:text-[var(--text)] sm:px-3"
+    >
+      <Icon className="size-4" strokeWidth={1.6} />
+      <span className="hidden sm:inline">{label}</span>
+      <span className="sr-only sm:hidden">{label}</span>
+    </motion.button>
   );
 }
 
 export function SiteHeader() {
-  const setEnquiryOpen = useUiStore((state) => state.setEnquiryOpen);
+  const pushToast = useUiStore((state) => state.pushToast);
+  const reset = useStudioStore((state) => state.reset);
+  const { takeSnapshot } = useStudioActions();
   const [conceptOpen, setConceptOpen] = useState(false);
+
+  const share = async () => {
+    const url = window.location.href;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Tree to Sea — The Studio", url });
+        return;
+      } catch {
+        // Fall through to the clipboard when the share sheet is dismissed.
+      }
+    }
+    const ok = await copyText(url);
+    pushToast(
+      ok
+        ? { title: "Link copied", description: "Share this exact configuration.", tone: "success" }
+        : { title: "Copy unavailable", description: "Your browser blocked clipboard access.", tone: "error" },
+    );
+  };
+
+  const handleReset = () => {
+    reset();
+    resetStageCamera();
+    pushToast({ title: "Studio reset", description: "Back to the first concept study.", tone: "info" });
+  };
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-[var(--line)] bg-[var(--nav-bg)] backdrop-blur-2xl">
-        <div className="mx-auto flex h-full w-full max-w-[1800px] items-center justify-between px-4 sm:px-6">
-          <a href="#top" className="flex items-center gap-2.5" aria-label="Tree to Sea — The Studio">
-            <span className="grid size-7 place-items-center rounded-[9px] bg-[var(--text)] text-[var(--bg)]">
-              <TreeMark className="size-4" />
+      <motion.header
+        initial={{ y: -64, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={springSettle}
+        className="fixed inset-x-0 top-0 z-50 h-16 bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] backdrop-blur-xl"
+      >
+        <div className="mx-auto flex h-full w-full max-w-[1800px] items-center justify-between gap-4 px-5 sm:px-8">
+          <a href="#top" className="flex shrink-0 items-center gap-3" aria-label="Tree to Sea — The Studio">
+            <span className="grid size-9 place-items-center rounded-full border border-[var(--line)] text-[var(--text)]">
+              <TreeMark className="size-[18px]" />
             </span>
-            <span className="flex items-baseline gap-2">
-              <span className="text-[15px] font-semibold tracking-[-0.025em]">Tree to Sea</span>
-              <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
-                The Studio
-              </span>
+            <span className="hidden text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text)] sm:inline">
+              The Studio
             </span>
           </a>
 
-          <div className="flex items-center gap-1">
-            <span className="mr-2 hidden items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-[var(--timber)]" />
-              Independent concept
-            </span>
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Studio">
+            <a
+              href="#studio"
+              aria-current="page"
+              className="rounded-full px-3 py-2 text-[13px] font-medium text-[var(--text)]"
+            >
+              Surfboard
+            </a>
             <button
               type="button"
               onClick={() => setConceptOpen(true)}
-              aria-label="About this concept"
-              className="grid size-9 place-items-center rounded-full text-[var(--text-secondary)] transition duration-200 hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]"
+              className="rounded-full px-3 py-2 text-[13px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
             >
-              <Info className="size-[17px]" />
+              About
             </button>
+          </nav>
+
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            <HeaderAction label="Save" icon={Bookmark} onClick={takeSnapshot} />
+            <HeaderAction label="Share" icon={Share2} onClick={share} />
+            <HeaderAction label="Reset" icon={RotateCcw} onClick={handleReset} />
+            <span aria-hidden className="mx-1.5 hidden h-5 w-px bg-[var(--line)] sm:block" />
             <ThemeToggle />
-            <Button
-              size="sm"
-              className="ml-1.5 h-8 gap-1.5 px-3.5 text-[12px]"
-              onClick={() => setEnquiryOpen(true)}
-            >
-              Enquire
-              <ArrowUpRight className="size-3.5" />
-            </Button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <Dialog open={conceptOpen} onOpenChange={setConceptOpen}>
         <DialogContent className="max-w-[560px]">
@@ -130,7 +202,7 @@ export function SiteHeader() {
                 className="flex-1 justify-between"
                 onClick={() => {
                   setConceptOpen(false);
-                  setEnquiryOpen(true);
+                  useUiStore.getState().setEnquiryOpen(true);
                 }}
               >
                 Start an enquiry

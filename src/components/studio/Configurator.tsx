@@ -1,52 +1,131 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
-  ImageDown,
-  RotateCcw,
-} from "lucide-react";
+import { useId } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, Camera, ChevronDown, Download, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BoardGlyph, FinGlyph } from "@/components/studio/BoardGlyph";
 import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
 import {
   BOARD_LIST,
   BOARD_PRESETS,
-  getBoardDimensions,
 } from "@/features/surfboard/presets/boards";
-import { TIMBER_LIST, TIMBER_SWATCH_GRADIENTS } from "@/features/surfboard/presets/timbers";
+import { TIMBER_LIST } from "@/features/surfboard/presets/timbers";
 import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
+import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
-import { useWoodSwatches } from "@/features/surfboard/materials/useWoodSwatches";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { cn, formatFeetInches } from "@/lib/utils";
+import { fadeUp, springSoft, springSettle, stagger } from "@/lib/motion";
+import { TimberSwatches } from "./TimberSwatches";
 
-function Section({
-  title,
-  meta,
+type Option<T extends string | number> = { value: T; label: string };
+
+/** One line of the panel: title on the left, control on the right. */
+function Row({
+  label,
+  hint,
   children,
 }: {
-  title: string;
-  meta?: ReactNode;
-  children: ReactNode;
+  label: string;
+  hint?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <section className="border-t border-[var(--line)] py-3 first:border-t-0 first:pt-0">
-      <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h3 className="text-[12px] font-semibold tracking-[-0.01em] text-[var(--text)]">
-          {title}
-        </h3>
-        {meta ? <span className="text-[10px] text-[var(--text-muted)]">{meta}</span> : null}
+    <div className="flex min-h-[52px] items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p className="truncate text-[13px] leading-[1.2] text-[var(--text)]">{label}</p>
+        {hint ? (
+          <p className="mt-1 truncate text-[11px] leading-[1.2] text-[var(--text-muted)]">{hint}</p>
+        ) : null}
       </div>
       {children}
-    </section>
+    </div>
   );
 }
+
+function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: Array<Option<T>>;
+  onChange: (value: T) => void;
+}) {
+  // Unique per instance so the panel and the mobile sheet never share a pill.
+  const instance = useId();
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-[10px] bg-[color-mix(in_srgb,var(--text)_5%,transparent)] p-[3px]">
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            className={cn(
+              "relative h-[26px] rounded-[8px] px-2.5 text-[11px] font-medium transition-colors duration-200",
+              active
+                ? "text-[var(--text)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={`segment-${instance}`}
+                transition={springSoft}
+                className="absolute inset-0 rounded-[8px] bg-[var(--control)] shadow-[0_1px_2px_rgba(0,0,0,0.1)]"
+              />
+            )}
+            <span className="relative z-10">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Switch({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors duration-300",
+        checked ? "bg-[var(--ocean)]" : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
+      )}
+    >
+      <motion.span
+        layout
+        transition={springSoft}
+        className={cn(
+          "absolute top-[2px] size-[26px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)]",
+          checked ? "left-[22px]" : "left-[2px]",
+        )}
+      />
+    </button>
+  );
+}
+
+const COMPARE_OPTIONS: Array<Option<CompareDimension>> = COMPARE_DIMENSIONS.map((dimension) => ({
+  value: dimension,
+  label: dimension === "board" ? "Board" : dimension === "timber" ? "Timber" : "Fins",
+}));
 
 export function Configurator({
   className,
@@ -70,41 +149,44 @@ export function Configurator({
   const reset = useStudioStore((state) => state.reset);
   const setEnquiryOpen = useUiStore((state) => state.setEnquiryOpen);
   const pushToast = useUiStore((state) => state.pushToast);
-  const swatches = useWoodSwatches();
   const { copyConfiguration, takeSnapshot } = useStudioActions();
 
   const preset = BOARD_PRESETS[config.board];
-  const dims = getBoardDimensions(config.board, config.lengthIn);
   const variants = getCompareVariants(compare.dimension, config);
   const timber = TIMBER_LIST.find((item) => item.id === config.timber) ?? TIMBER_LIST[0];
-  const surface =
-    SURFACE_FINISH_LIST.find((item) => item.id === config.surface) ?? SURFACE_FINISH_LIST[0];
-  const fins = FIN_SETUP_LIST.find((item) => item.id === config.fins) ?? FIN_SETUP_LIST[0];
 
   return (
     <div
       className={cn(
-        "glass-panel flex h-full min-h-0 flex-col overflow-hidden rounded-[28px]",
+        "flex h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_30px_80px_-30px_rgba(15,20,22,0.28)]",
         inSheet && "rounded-b-none border-x-0 border-b-0 shadow-none",
         className,
       )}
     >
-      <div className="shrink-0 px-5 pb-3 pt-4">
+      <div className="shrink-0 px-5 pb-1 pt-5">
         {inSheet && (
-          <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-[var(--line-strong)]" aria-hidden />
+          <motion.div
+            initial={{ opacity: 0, scaleX: 0.4 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={springSettle}
+            aria-hidden
+            className="mx-auto mb-4 h-1 w-9 rounded-full bg-[var(--line-strong)]"
+          />
         )}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Configure
-            </p>
-            <h2 className="mt-1.5 truncate text-[24px] font-semibold leading-none tracking-[-0.04em]">
-              {preset.name}
+            <h2 className="text-[21px] font-semibold leading-tight tracking-[-0.025em]">
+              Configure your board
             </h2>
+            <p className="mt-1.5 text-[12px] text-[var(--text-muted)]">
+              Customise the details to make it yours.
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={springSoft}
               onClick={() => {
                 reset();
                 pushToast({
@@ -113,287 +195,165 @@ export function Configurator({
                   tone: "info",
                 });
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[10px] font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
               aria-label="Reset configuration"
+              title="Reset"
+              className="grid size-8 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]"
             >
-              <RotateCcw className="size-3" />
-              Reset
-            </button>
+              <RotateCcw className="size-3.5" />
+            </motion.button>
             {inSheet && onClose && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Collapse configurator"
-                className="grid size-8 place-items-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
+                className="grid size-8 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]"
               >
                 <ChevronDown className="size-4" />
               </button>
             )}
           </div>
         </div>
-        <div className="mt-2 flex items-center gap-2 text-[10px] text-[var(--text-muted)]">
-          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--ocean-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--ocean)]">
-            Concept
-          </span>
-          <span className="truncate">{preset.tagline}</span>
-        </div>
       </div>
 
-      <div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-        <Section title="Shape" meta={`${preset.shortName} outline`}>
-          <div className="grid grid-cols-3 gap-2">
-            {BOARD_LIST.map((board) => {
-              const active = config.board === board.id;
-              const glyph =
-                board.id === "fish" ? "fish" : board.id === "splinter" ? "splinter" : "gun";
-              return (
-                <button
-                  key={board.id}
-                  type="button"
-                  onClick={() => setBoard(board.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    "relative flex h-[68px] flex-col items-center justify-center gap-1 rounded-[14px] border transition duration-200",
-                    active
-                      ? "border-[var(--text)] bg-[color-mix(in_srgb,var(--surface)_72%,transparent)]"
-                      : "border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_48%,transparent)] hover:border-[var(--line-strong)]",
-                  )}
-                >
-                  <BoardGlyph
-                    variant={glyph}
-                    className={cn(
-                      "h-7 transition",
-                      active ? "text-[var(--text)]" : "text-[var(--text-secondary)]",
-                    )}
-                  />
-                  <span className="text-[10px] font-medium leading-none">{board.shortName}</span>
-                  {active && (
-                    <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-[var(--text)] text-[var(--bg)]">
-                      <Check className="size-2.5" strokeWidth={3} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </Section>
-
-        <Section
-          title="Length"
-          meta={`${dims.widthIn.toFixed(1)}" wide · ${dims.thicknessIn.toFixed(1)}" thick`}
-        >
-          <div className="segmented grid grid-cols-3 gap-0.5 rounded-[12px] p-1">
-            {preset.lengthOptions.map((length) => (
-              <button
-                key={length}
-                type="button"
-                onClick={() => setLength(length)}
-                aria-pressed={config.lengthIn === length}
-                className="h-8 rounded-[9px] text-[11px] font-medium tabular-nums text-[var(--text-secondary)] transition duration-200"
-              >
-                {formatFeetInches(length)}
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Timber" meta={timber.shortName}>
-          <div className="grid grid-cols-3 gap-2">
-            {TIMBER_LIST.map((item) => {
-              const active = config.timber === item.id;
-              const swatch = swatches[item.id];
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTimber(item.id)}
-                  aria-pressed={active}
-                  aria-label={item.name}
-                  className="group text-left"
-                >
-                  <span
-                    className={cn(
-                      "relative block h-[48px] overflow-hidden rounded-[11px] border transition duration-200",
-                      active
-                        ? "border-[var(--text)] ring-1 ring-[var(--text)] ring-offset-2 ring-offset-[var(--surface)]"
-                        : "border-[var(--line)] group-hover:border-[var(--line-strong)]",
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.04]"
-                      style={{
-                        backgroundImage: swatch
-                          ? `url(${swatch})`
-                          : TIMBER_SWATCH_GRADIENTS[item.id],
-                      }}
-                    />
-                    {active && (
-                      <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-white/95 text-[#1d1d1f] shadow-sm">
-                        <Check className="size-2.5" strokeWidth={3} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1.5 block text-[10px] font-medium leading-none">
-                    {item.shortName}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Section>
-
-        <Section title="Surface" meta={surface.name}>
-          <div className="segmented grid grid-cols-3 gap-0.5 rounded-[12px] p-1">
-            {SURFACE_FINISH_LIST.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSurface(item.id)}
-                aria-pressed={config.surface === item.id}
-                className="h-8 rounded-[9px] text-[11px] font-medium text-[var(--text-secondary)] transition duration-200"
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Fins" meta={`${fins.count} fins`}>
-          <div className="grid grid-cols-3 gap-2">
-            {FIN_SETUP_LIST.map((item) => {
-              const active = config.fins === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setFins(item.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    "flex h-[54px] flex-col items-center justify-center gap-1 rounded-[13px] border transition duration-200",
-                    active
-                      ? "border-[var(--text)] bg-[color-mix(in_srgb,var(--surface)_72%,transparent)] text-[var(--text)]"
-                      : "border-[var(--line)] text-[var(--text-secondary)] hover:border-[var(--line-strong)]",
-                  )}
-                >
-                  <FinGlyph count={item.count} />
-                  <span className="text-[10px] font-medium leading-none">{item.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </Section>
-
-        <div className="mt-1 flex items-center justify-between rounded-[14px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_46%,transparent)] px-3.5 py-2.5">
-          <div>
-            <p className="text-[12px] font-medium leading-none">Compare</p>
-            <p className="mt-1.5 text-[10px] leading-none text-[var(--text-muted)]">
-              Place two studies side by side
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={compare.enabled}
-            aria-label="Compare two configurations"
-            onClick={() => setCompareEnabled(!compare.enabled)}
-            className={cn(
-              "relative h-[26px] w-[44px] shrink-0 rounded-full transition duration-200",
-              compare.enabled ? "bg-[var(--ocean)]" : "bg-[var(--line-strong)]",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition duration-200",
-                compare.enabled ? "left-[21px]" : "left-[3px]",
-              )}
+      <motion.div
+        variants={stagger(0.05, 0.08)}
+        initial="hidden"
+        animate="show"
+        className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-4"
+      >
+        <motion.div variants={fadeUp}>
+          <Row label="Shape">
+            <Segmented
+              value={config.board}
+              options={BOARD_LIST.map((board) => ({ value: board.id, label: board.shortName }))}
+              onChange={setBoard}
             />
-          </button>
-        </div>
+          </Row>
 
-        {compare.enabled && (
-          <div className="mt-2 space-y-2 rounded-[16px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_46%,transparent)] p-3">
-            <div className="segmented grid grid-cols-3 gap-0.5 rounded-[10px] p-0.5">
-              {(["board", "timber", "fins"] as const).map((dimension) => (
-                <button
-                  key={dimension}
-                  type="button"
-                  onClick={() => setCompareDimension(dimension)}
-                  aria-pressed={compare.dimension === dimension}
-                  className="h-7 rounded-[8px] text-[10px] font-medium capitalize text-[var(--text-secondary)] transition"
-                >
-                  {dimension}
-                </button>
-              ))}
+          <Row label="Length">
+            <Segmented
+              value={config.lengthIn}
+              options={preset.lengthOptions.map((length) => ({
+                value: length,
+                label: formatFeetInches(length),
+              }))}
+              onChange={setLength}
+            />
+          </Row>
+
+          <div className="py-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[13px] leading-none text-[var(--text)]">Timber</p>
+              <p className="text-[11px] leading-none text-[var(--text-muted)]">{timber.shortName}</p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {variants.map((variant) => (
-                <button
-                  key={variant.value}
-                  type="button"
-                  onClick={() => setCompareVariant(variant.value)}
-                  aria-pressed={compare.variant === variant.value}
-                  className={cn(
-                    "h-7 rounded-full border px-2.5 text-[10px] font-medium transition",
-                    compare.variant === variant.value
-                      ? "border-[var(--ocean)] bg-[var(--ocean-soft)] text-[var(--ocean)]"
-                      : "border-[var(--line)] text-[var(--text-secondary)] hover:border-[var(--line-strong)]",
-                  )}
-                >
-                  {variant.label}
-                </button>
-              ))}
-            </div>
+            <TimberSwatches value={config.timber} onChange={setTimber} className="mt-3" />
           </div>
-        )}
-      </div>
 
-      <div className="shrink-0 border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_78%,transparent)] px-5 pb-3.5 pt-3 backdrop-blur-xl">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium">
-              {formatFeetInches(config.lengthIn)} · {preset.shortName}
-            </p>
-            <p className="mt-0.5 truncate text-[10px] text-[var(--text-muted)]">
-              {timber.shortName} · {surface.name} · {fins.name}
-            </p>
-          </div>
-          <span className="shrink-0 text-[9px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
-            Concept only
-          </span>
-        </div>
+          <Row label="Surface finish">
+            <Segmented
+              value={config.surface}
+              options={SURFACE_FINISH_LIST.map((item) => ({
+                value: item.id,
+                label: item.name === "Natural Oil" ? "Oil" : item.name,
+              }))}
+              onChange={setSurface}
+            />
+          </Row>
 
-        <Button
-          size="lg"
-          className="mt-3 w-full justify-between"
-          onClick={() => setEnquiryOpen(true)}
-        >
+          <Row label="Fins">
+            <Segmented
+              value={config.fins}
+              options={FIN_SETUP_LIST.map((item) => ({ value: item.id, label: item.name }))}
+              onChange={setFins}
+            />
+          </Row>
+        </motion.div>
+
+        <motion.div variants={fadeUp} className="mt-1 border-t border-[var(--line)] pt-1">
+          <Row label="Compare" hint="View this board alongside another design.">
+            <Switch
+              checked={compare.enabled}
+              label="Compare two configurations"
+              onChange={setCompareEnabled}
+            />
+          </Row>
+          <AnimatePresence initial={false}>
+            {compare.enabled && (
+              <motion.div
+                key="compare-panel"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={springSettle}
+                className="overflow-hidden"
+              >
+                <div className="pb-2">
+                  <Row label="Against">
+                    <Segmented
+                      value={compare.dimension}
+                      options={COMPARE_OPTIONS}
+                      onChange={setCompareDimension}
+                    />
+                  </Row>
+                  <div className="flex flex-wrap gap-1.5">
+                    {variants.map((variant) => {
+                      const active = compare.variant === variant.value;
+                      return (
+                        <motion.button
+                          key={variant.value}
+                          type="button"
+                          onClick={() => setCompareVariant(variant.value)}
+                          aria-pressed={active}
+                          whileTap={{ scale: 0.96 }}
+                          transition={springSoft}
+                          className={cn(
+                            "h-7 rounded-full px-3 text-[11px] font-medium transition-colors",
+                            active
+                              ? "bg-[var(--text)] text-[var(--bg)]"
+                              : "bg-[color-mix(in_srgb,var(--text)_6%,transparent)] text-[var(--text-secondary)] hover:text-[var(--text)]",
+                          )}
+                        >
+                          {variant.label}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </motion.div>
+
+      <div className="shrink-0 border-t border-[var(--line)] px-5 pb-4 pt-4">
+        <Button size="lg" className="w-full justify-between" onClick={() => setEnquiryOpen(true)}>
           Enquire about this concept
           <ArrowUpRight className="size-4" />
         </Button>
-
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button
+          <motion.button
             type="button"
             onClick={copyConfiguration}
-            className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-[var(--line)] text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+            whileTap={{ scale: 0.97 }}
+            transition={springSoft}
+            className="flex h-11 items-center justify-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--text)_6%,transparent)] text-[11px] font-medium text-[var(--text)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_9%,transparent)]"
           >
-            <Copy className="size-3.5" />
-            Copy configuration
-          </button>
-          <button
+            <Download className="size-3.5" strokeWidth={1.7} />
+            Save configuration
+          </motion.button>
+          <motion.button
             type="button"
             onClick={takeSnapshot}
-            className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-[var(--line)] text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+            whileTap={{ scale: 0.97 }}
+            transition={springSoft}
+            className="flex h-11 items-center justify-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--text)_6%,transparent)] text-[11px] font-medium text-[var(--text)] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_9%,transparent)]"
           >
-            <ImageDown className="size-3.5" />
-            Snapshot
-          </button>
+            <Camera className="size-3.5" strokeWidth={1.7} />
+            Share image
+          </motion.button>
         </div>
-
-        <p className="mt-3 text-[9px] leading-[1.55] text-[var(--text-muted)]">
-          Independent concept by ANEN Builds. Not an official Tree to Sea product. No pricing or
-          availability is represented.
+        <p className="mt-3 text-center text-[9px] leading-relaxed text-[var(--text-muted)]">
+          Independent concept · Not an official Tree to Sea product
         </p>
       </div>
     </div>
