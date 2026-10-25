@@ -17,15 +17,10 @@ import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
-import { FinSwatches } from "./FinSwatches";
-import { FinToneSwatches } from "./FinToneSwatches";
-import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
 import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { springSoft } from "@/lib/motion";
-
-type MenuId = "fins" | "compare";
 
 const DIMENSION_LABEL: Record<CompareDimension, string> = {
   board: "Board",
@@ -174,15 +169,12 @@ export function ControlBar({
   fullscreen: boolean;
   onToggleFullscreen: () => void;
 }) {
-  const [open, setOpen] = useState<MenuId | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
   const config = useStudioStore((state) => state.config);
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
-  const setFins = useStudioStore((state) => state.setFins);
-  const setFinTone = useStudioStore((state) => state.setFinTone);
-  const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const setCompareEnabled = useStudioStore((state) => state.setCompareEnabled);
   const setCompareDimension = useStudioStore((state) => state.setCompareDimension);
   const setCompareVariant = useStudioStore((state) => state.setCompareVariant);
@@ -195,16 +187,15 @@ export function ControlBar({
   const pushToast = useUiStore((state) => state.pushToast);
   const { takeSnapshot } = useStudioActions();
 
-  const fins = FIN_SETUP_LIST.find((item) => item.id === config.fins) ?? FIN_SETUP_LIST[0];
   const variants = getCompareVariants(compare.dimension, config);
 
   useEffect(() => {
-    if (!open) return;
+    if (!compareOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!barRef.current?.contains(event.target as Node)) setOpen(null);
+      if (!barRef.current?.contains(event.target as Node)) setCompareOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(null);
+      if (event.key === "Escape") setCompareOpen(false);
     };
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
@@ -212,12 +203,11 @@ export function ControlBar({
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [compareOpen]);
 
-  const toggle = (id: MenuId) => setOpen((current) => (current === id ? null : id));
   const pick = (fn: () => void) => {
     fn();
-    setOpen(null);
+    setCompareOpen(false);
   };
 
   return (
@@ -236,38 +226,10 @@ export function ControlBar({
       >
         <div className="hidden items-center gap-0.5 lg:flex">
           <Chip
-            label="Fins"
-            value={fins.name}
-            open={open === "fins"}
-            onToggle={() => toggle("fins")}
-          >
-            <div className="px-1 pb-1.5">
-              <FinSwatches value={config.fins} onChange={setFins} className="gap-1 py-3" />
-              <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Fin colour
-              </p>
-              <FinToneSwatches
-                value={config.finTone}
-                timber={config.timber}
-                onChange={setFinTone}
-                className="mt-2"
-              />
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="text-[12px] text-[var(--text)]">Stamped mark</span>
-                <MiniSwitch
-                  checked={config.finMark}
-                  label="Stamped fin mark"
-                  onChange={() => toggleFinMark()}
-                />
-              </div>
-            </div>
-          </Chip>
-
-          <Chip
             label="Compare"
             value="Compare"
-            open={open === "compare"}
-            onToggle={() => toggle("compare")}
+            open={compareOpen}
+            onToggle={() => setCompareOpen((current) => !current)}
           >
             <div className="px-1.5 py-1">
               <div className="flex items-center justify-between gap-3">

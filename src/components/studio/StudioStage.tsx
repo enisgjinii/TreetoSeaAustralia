@@ -161,7 +161,7 @@ export function StudioStage() {
         )}
       </AnimatePresence>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[196px] z-30 flex justify-center px-4 lg:bottom-[132px]">
+      <div className="pointer-events-none absolute bottom-[92px] left-4 z-30 lg:bottom-5 lg:left-5">
         <PlayExperience />
       </div>
 

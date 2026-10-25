@@ -77,8 +77,8 @@ export function PlayExperience() {
         playing && "text-[var(--text-secondary)]",
       )}
     >
-      <Icon className="size-3.5" strokeWidth={2} />
-      {label}
+      <Icon className="size-3.5 shrink-0" strokeWidth={2} />
+      <span className="hidden sm:inline">{label}</span>
     </motion.button>
   );
 }
