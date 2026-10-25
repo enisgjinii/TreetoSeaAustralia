@@ -15,6 +15,7 @@ export function OptionSwatch({
   ariaLabel,
   label,
   size = "md",
+  ringOffset = "surface",
   className,
   children,
 }: {
@@ -23,6 +24,8 @@ export function OptionSwatch({
   ariaLabel: string;
   label?: string;
   size?: "sm" | "md";
+  /** `clear` leaves the gap behind the ring open for chrome that floats on the stage. */
+  ringOffset?: "surface" | "clear";
   className?: string;
   children: ReactNode;
 }) {
@@ -41,7 +44,10 @@ export function OptionSwatch({
           "relative grid shrink-0 place-items-center rounded-full transition-[box-shadow] duration-200",
           size === "md" ? "size-11" : "size-9",
           active
-            ? "ring-2 ring-[var(--text)] ring-offset-[3px] ring-offset-[var(--surface)]"
+            ? cn(
+                "ring-2 ring-[var(--text)] ring-offset-[3px]",
+                ringOffset === "clear" ? "ring-offset-transparent" : "ring-offset-[var(--surface)]",
+              )
             : "ring-1 ring-[var(--line)] group-hover:ring-[var(--line-strong)]",
         )}
       >

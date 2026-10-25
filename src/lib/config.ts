@@ -65,6 +65,17 @@ export const DEFAULT_CONFIG: BoardConfig = {
 
 export const DEFAULT_VIEW: CameraPreset = "hero";
 
+/**
+ * The fin close-up is a temporary camera move, so links, saved looks and copied
+ * specs always carry the settled view instead.
+ */
+export function settledView(
+  view: CameraPreset,
+  fallback: CameraPreset = DEFAULT_VIEW,
+): CameraPreset {
+  return view === "fins" ? fallback : view;
+}
+
 export const DEFAULT_COMPARE: CompareState = {
   enabled: false,
   dimension: "timber",
@@ -193,7 +204,7 @@ export function parseConfigSearchParams(searchParams: URLSearchParams): {
 
   return {
     config,
-    view: viewResult.success ? viewResult.data : DEFAULT_VIEW,
+    view: settledView(viewResult.success ? viewResult.data : DEFAULT_VIEW),
     compare,
   };
 }
@@ -211,7 +222,7 @@ export function serializeConfig(
   params.set("finTone", config.finTone);
   if (config.finMark) params.set("finMark", "1");
   params.set("surface", config.surface);
-  params.set("view", view);
+  params.set("view", settledView(view));
   if (compare.enabled) {
     params.set("compare", `${compare.dimension}:${compare.variant}`);
   }
@@ -237,7 +248,8 @@ export function formatConfiguration(config: BoardConfig, view?: CameraPreset) {
     `Surface: ${surface.name}`,
   ];
   if (view) {
-    lines.push(`View: ${view.charAt(0).toUpperCase()}${view.slice(1)}`);
+    const settled = settledView(view);
+    lines.push(`View: ${settled.charAt(0).toUpperCase()}${settled.slice(1)}`);
   }
   lines.push(
     "",

@@ -10,10 +10,12 @@ import { OptionSwatch } from "./OptionSwatch";
 export function FinSwatches({
   value,
   onChange,
+  ringOffset = "surface",
   className,
 }: {
   value: FinSetupId;
   onChange: (id: FinSetupId) => void;
+  ringOffset?: "surface" | "clear";
   className?: string;
 }) {
   return (
@@ -25,6 +27,7 @@ export function FinSwatches({
           onClick={() => onChange(item.id)}
           ariaLabel={`${item.name}, ${item.count} fins`}
           label={item.name}
+          ringOffset={ringOffset}
           className="flex-1"
         >
           <span

@@ -33,6 +33,7 @@ interface StudioState {
   view: CameraPreset;
   hotspot: HotspotId | null;
   hotspotReturnView: CameraPreset;
+  finsReturnView: CameraPreset;
   compare: CompareState;
   autoRotate: boolean;
   detailsVisible: boolean;
@@ -48,6 +49,7 @@ interface StudioState {
   setSurface: (surface: SurfaceFinishId) => void;
   setView: (view: CameraPreset) => void;
   focusFins: () => void;
+  releaseFins: () => void;
   openHotspot: (hotspot: HotspotId) => void;
   closeHotspot: () => void;
   toggleAutoRotate: () => void;
@@ -66,6 +68,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   view: DEFAULT_VIEW,
   hotspot: null,
   hotspotReturnView: DEFAULT_VIEW,
+  finsReturnView: DEFAULT_VIEW,
   compare: DEFAULT_COMPARE,
   autoRotate: false,
   detailsVisible: true,
@@ -136,10 +139,19 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
 
   focusFins: () => {
-    const { sizeCompare, compare } = get();
+    const { sizeCompare, compare, view } = get();
     // The length line-up and the side-by-side pair own their own framing.
-    if (sizeCompare || compare.enabled) return;
-    set({ view: "fins", hotspot: null, autoRotate: false });
+    if (sizeCompare || compare.enabled || view === "fins") return;
+    set({ finsReturnView: view, view: "fins", hotspot: null, autoRotate: false });
+  },
+
+  releaseFins: () => {
+    const { view, finsReturnView } = get();
+    if (view !== "fins") return;
+    set({
+      view: finsReturnView === "fins" ? DEFAULT_VIEW : finsReturnView,
+      autoRotate: false,
+    });
   },
 
   openHotspot: (hotspot) => {
@@ -241,6 +253,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       view: DEFAULT_VIEW,
       hotspot: null,
       hotspotReturnView: DEFAULT_VIEW,
+      finsReturnView: DEFAULT_VIEW,
       compare: DEFAULT_COMPARE,
       autoRotate: false,
       detailsVisible: true,

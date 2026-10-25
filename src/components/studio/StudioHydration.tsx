@@ -10,6 +10,7 @@ import {
   configSchema,
   parseConfigSearchParams,
   serializeConfig,
+  settledView,
 } from "@/lib/config";
 import { useStudioStore } from "@/stores/studio-store";
 import { preloadReferenceModel } from "@/features/surfboard/three/SurfboardModel";
@@ -60,7 +61,7 @@ export function StudioHydration() {
           if (nextConfig.success) {
             payload = {
               config: nextConfig.data,
-              view: nextView.success ? nextView.data : DEFAULT_VIEW,
+              view: nextView.success ? settledView(nextView.data) : DEFAULT_VIEW,
               compare: nextCompare.success ? nextCompare.data : DEFAULT_COMPARE,
             };
           }
@@ -78,9 +79,14 @@ export function StudioHydration() {
   useEffect(() => {
     if (!ready.current) return;
     const timer = window.setTimeout(() => {
-      const query = serializeConfig(config, view, compare);
+      // The fin close-up never reaches the address bar or a saved look.
+      const savedView = settledView(view);
+      const query = serializeConfig(config, savedView, compare);
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, view, compare }));
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ config, view: savedView, compare }),
+        );
       } catch {
         // Storage is a convenience, never a requirement.
       }
