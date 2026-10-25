@@ -9,7 +9,6 @@ import { BOARD_PRESETS, getBoardDimensions } from "@/features/surfboard/presets/
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import type { BoardConfig } from "@/features/surfboard/types";
 import { useStudioStore } from "@/stores/studio-store";
-import { useThemeMode } from "@/hooks/useThemeMode";
 import { registerHiResFrame } from "@/lib/canvasCapture";
 import { SurfboardModel } from "./SurfboardModel";
 import { CameraRig, paintStageCamera } from "./CameraRig";
@@ -101,7 +100,6 @@ export function StudioScene() {
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
   const sizeCompare = useStudioStore((state) => state.sizeCompare);
-  const { theme } = useThemeMode();
   const shadowTexture = useShadowTexture();
 
   // A fresh timber pours down the board, and the camera takes a small step back
@@ -161,7 +159,7 @@ export function StudioScene() {
       ? sizesLength
       : dims.lengthM;
   const offset = enabled ? (dims.widthM + compareDims.widthM) / 4 + 0.11 : 0;
-  const shadowColor = theme === "dark" ? "#050606" : "#4a4033";
+  const shadowColor = "#4a4033";
 
   // The ocean journey takes the selected board from exactly where it stands.
   const selectedEntry = sizeLayout?.find((entry) => entry.config.lengthIn === config.lengthIn);
@@ -302,14 +300,14 @@ export function StudioScene() {
                 map={shadowTexture}
                 transparent
                 depthWrite={false}
-                opacity={theme === "dark" ? 0.55 : 0.7}
+                opacity={0.7}
               />
             </mesh>
           </group>
 
           <ContactShadows
             position={[0, -maxLength / 2 - 0.002, 0]}
-            opacity={theme === "dark" ? 0.45 : 0.38}
+            opacity={0.38}
             scale={maxLength * 1.15}
             blur={2.8}
             far={1.4}

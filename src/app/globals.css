@@ -22,6 +22,7 @@
 }
 
 :root {
+  color-scheme: light;
   --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-raised: #f0f0f2;
@@ -51,36 +52,6 @@
   --shadow-float: 0 18px 50px -20px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
 }
 
-.dark {
-  --bg: #000000;
-  --surface: #1d1d1f;
-  --surface-raised: #2c2c2e;
-  --text: #f5f5f7;
-  --text-secondary: #a1a1a6;
-  --text-muted: #86868b;
-  --line: rgba(255, 255, 255, 0.12);
-  --line-strong: rgba(255, 255, 255, 0.24);
-  --ocean: #7cc7d6;
-  --ocean-soft: #16363d;
-  --timber: #cda579;
-  --accent: #7cc7d6;
-  --focus: #0a84ff;
-  --switch-on: #30d158;
-  --panel: rgba(29, 29, 31, 0.86);
-  --stage-from: #1c1c1e;
-  --stage-via: #111113;
-  --stage-to: #050506;
-  --shadow-soft: 0 24px 70px -24px rgba(0, 0, 0, 0.8);
-  --nav-bg: rgba(0, 0, 0, 0.68);
-  --overlay: rgba(0, 0, 0, 0.55);
-  --wood-sheen: rgba(255, 255, 255, 0.16);
-  --glass: rgba(29, 29, 31, 0.72);
-  --glass-strong: rgba(29, 29, 31, 0.94);
-  --hairline: rgba(255, 255, 255, 0.1);
-  --control: #3a3a3c;
-  --shadow-float: 0 18px 50px -20px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
-}
-
 * {
   border-color: var(--line);
 }
@@ -103,11 +74,6 @@ body {
 ::selection {
   background: var(--ocean);
   color: #f8f7f4;
-}
-
-.dark ::selection {
-  background: #82b9c4;
-  color: #101315;
 }
 
 :focus-visible {
@@ -177,11 +143,6 @@ select {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: multiply;
 }
-.dark .noise::after {
-  mix-blend-mode: screen;
-  opacity: 0.025;
-}
-
 .stage-surface {
   background:
     radial-gradient(

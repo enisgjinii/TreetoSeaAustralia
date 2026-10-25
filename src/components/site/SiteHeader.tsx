@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Bookmark, Moon, RotateCcw, Share2, Sun } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowUpRight, Bookmark, RotateCcw, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioStore } from "@/stores/studio-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
-import { useThemeMode } from "@/hooks/useThemeMode";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
 import { copyText } from "@/lib/utils";
-import { springSettle, springSoft, transitionBase } from "@/lib/motion";
+import { springSettle, springSoft } from "@/lib/motion";
 
 function TreeMark({ className }: { className?: string }) {
   return (
@@ -24,33 +23,6 @@ function TreeMark({ className }: { className?: string }) {
       />
       <path d="M7 20h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
-  );
-}
-
-export function ThemeToggle() {
-  const { theme, toggle } = useThemeMode();
-  return (
-    <motion.button
-      type="button"
-      onClick={toggle}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} appearance`}
-      whileTap={{ scale: 0.9 }}
-      transition={springSoft}
-      className="grid size-9 place-items-center rounded-full border border-[var(--line)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--line-strong)] hover:text-[var(--text)]"
-    >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={theme}
-          initial={{ opacity: 0, rotate: -50, scale: 0.55 }}
-          animate={{ opacity: 1, rotate: 0, scale: 1 }}
-          exit={{ opacity: 0, rotate: 50, scale: 0.55 }}
-          transition={transitionBase}
-          className="grid place-items-center"
-        >
-          {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-        </motion.span>
-      </AnimatePresence>
-    </motion.button>
   );
 }
 
@@ -159,8 +131,6 @@ export function SiteHeader() {
             <HeaderAction label="Export" icon={Bookmark} onClick={takeSnapshot} />
             <HeaderAction label="Share" icon={Share2} onClick={share} />
             <HeaderAction label="Reset" icon={RotateCcw} onClick={handleReset} />
-            <span aria-hidden className="mx-1.5 hidden h-5 w-px bg-[var(--line)] sm:block" />
-            <ThemeToggle />
           </div>
         </div>
       </motion.header>

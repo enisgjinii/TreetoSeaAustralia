@@ -43,24 +43,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#101315" },
-  ],
+  themeColor: "#f8f7f4",
 };
-
-const themeScript = `
-(function(){
-  try {
-    var stored = localStorage.getItem('tts-theme');
-    var theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.style.colorScheme = theme;
-  } catch (e) {}
-})();
-`;
 
 export default function RootLayout({
   children,
@@ -71,11 +55,8 @@ export default function RootLayout({
     <html
       lang="en-AU"
       className={`${GeistSans.variable} ${GeistMono.variable} ${instrument.variable}`}
-      suppressHydrationWarning
+      style={{ colorScheme: "light" }}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body>{children}</body>
     </html>
   );
