@@ -9,7 +9,7 @@ export function StageIntro({ config }: { config: BoardConfig }) {
   const preset = BOARD_PRESETS[config.board];
 
   return (
-    <div className="pointer-events-none absolute left-5 top-4 z-20 max-w-[320px] sm:left-8 sm:top-6 lg:left-[88px] lg:top-8 lg:max-w-[440px]">
+    <div className="pointer-events-none absolute left-5 top-4 z-20 max-w-[320px] sm:left-8 sm:top-6 lg:left-5 lg:top-5 lg:max-w-[380px]">
       <AnimatePresence mode="wait" initial={false}>
         <motion.h1
           key={preset.id}

@@ -17,17 +17,15 @@ import { useStudioStore } from "@/stores/studio-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
-import { FinishSwatches } from "./FinishSwatches";
 import { FinSwatches } from "./FinSwatches";
 import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
-import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
 import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
 import { cn, formatFeetInches } from "@/lib/utils";
 import { springSoft } from "@/lib/motion";
 
-type MenuId = "length" | "surface" | "fins" | "compare";
+type MenuId = "length" | "fins" | "compare";
 
 const DIMENSION_LABEL: Record<CompareDimension, string> = {
   board: "Board",
@@ -112,7 +110,7 @@ function MenuOption({
       className="flex h-9 w-full items-center justify-between gap-2 rounded-[10px] px-2.5 text-[12px] text-[var(--text)] transition-colors hover:bg-[var(--surface-raised)]"
     >
       <span className="truncate">{label}</span>
-      {active && <Check className="size-3.5 shrink-0 text-[var(--ocean)]" />}
+      {active && <Check className="size-3.5 shrink-0 text-[var(--text)]" />}
     </button>
   );
 }
@@ -142,7 +140,7 @@ function ActionButton({
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full transition-colors duration-200",
             active
-              ? "bg-[var(--ocean-soft)] text-[var(--ocean)]"
+              ? "bg-[color-mix(in_srgb,var(--text)_10%,transparent)] text-[var(--text)]"
               : "text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] hover:text-[var(--text)]",
           )}
         >
@@ -168,7 +166,6 @@ export function ControlBar({
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
   const setLength = useStudioStore((state) => state.setLength);
-  const setSurface = useStudioStore((state) => state.setSurface);
   const setFins = useStudioStore((state) => state.setFins);
   const setCompareEnabled = useStudioStore((state) => state.setCompareEnabled);
   const setCompareDimension = useStudioStore((state) => state.setCompareDimension);
@@ -180,7 +177,6 @@ export function ControlBar({
   const { takeSnapshot } = useStudioActions();
 
   const preset = BOARD_PRESETS[config.board];
-  const surface = SURFACE_FINISH_LIST.find((item) => item.id === config.surface) ?? SURFACE_FINISH_LIST[0];
   const fins = FIN_SETUP_LIST.find((item) => item.id === config.fins) ?? FIN_SETUP_LIST[0];
   const variants = getCompareVariants(compare.dimension, config);
 
@@ -235,20 +231,6 @@ export function ControlBar({
           </Chip>
 
           <Chip
-            label="Surface"
-            value={surface.name === "Natural Oil" ? "Oil" : surface.name}
-            open={open === "surface"}
-            onToggle={() => toggle("surface")}
-          >
-            <FinishSwatches
-              value={config.surface}
-              timber={config.timber}
-              onChange={setSurface}
-              className="px-1 py-3"
-            />
-          </Chip>
-
-          <Chip
             label="Fins"
             value={fins.name}
             open={open === "fins"}
@@ -275,7 +257,7 @@ export function ControlBar({
                   className={cn(
                     "relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors duration-300",
                     compare.enabled
-                      ? "bg-[var(--ocean)]"
+                      ? "bg-[var(--switch-on)]"
                       : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
                   )}
                 >
@@ -389,7 +371,7 @@ export function ControlBar({
         <button
           type="button"
           onClick={() => setEnquiryOpen(true)}
-          className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-[var(--text)] px-3.5 text-[11px] font-medium text-[var(--bg)] transition-colors hover:bg-[var(--ocean)] hover:text-white lg:flex"
+          className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-[var(--text)] px-3.5 text-[11px] font-medium text-[var(--bg)] transition hover:brightness-110 lg:flex"
         >
           Enquire
           <ArrowUpRight className="size-3.5" />

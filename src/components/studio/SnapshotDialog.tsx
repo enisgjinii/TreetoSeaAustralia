@@ -46,7 +46,6 @@ export function SnapshotDialog() {
           </div>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Button
-              variant="ocean"
               size="md"
               className="flex-1"
               disabled={!image}

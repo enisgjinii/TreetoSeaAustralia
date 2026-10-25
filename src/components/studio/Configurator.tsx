@@ -107,7 +107,7 @@ function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors duration-300",
-        checked ? "bg-[var(--ocean)]" : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
+        checked ? "bg-[var(--switch-on)]" : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
       )}
     >
       <motion.span

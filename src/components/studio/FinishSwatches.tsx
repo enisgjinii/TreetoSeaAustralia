@@ -30,11 +30,13 @@ export function FinishSwatches({
   value,
   timber,
   onChange,
+  showLabels = true,
   className,
 }: {
   value: SurfaceFinishId;
   timber: TimberId;
   onChange: (id: SurfaceFinishId) => void;
+  showLabels?: boolean;
   className?: string;
 }) {
   const swatches = useWoodSwatches();
@@ -48,7 +50,7 @@ export function FinishSwatches({
           active={item.id === value}
           onClick={() => onChange(item.id)}
           ariaLabel={item.name}
-          label={SHORT_NAME[item.id]}
+          label={showLabels ? SHORT_NAME[item.id] : undefined}
           className="flex-1"
         >
           <span

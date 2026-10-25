@@ -45,7 +45,7 @@ export function Toaster() {
                   toast.tone === "error"
                     ? "bg-[color-mix(in_srgb,#b4472f_14%,transparent)] text-[#b4472f]"
                     : toast.tone === "success"
-                      ? "bg-[var(--ocean-soft)] text-[var(--ocean)]"
+                      ? "bg-[color-mix(in_srgb,var(--switch-on)_16%,transparent)] text-[var(--switch-on)]"
                       : "bg-[var(--surface-raised)] text-[var(--text-secondary)]",
                 )}
               >

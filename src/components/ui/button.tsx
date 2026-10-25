@@ -11,9 +11,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-[var(--text)] text-[var(--bg)] shadow-[0_1px_0_rgba(255,255,255,0.14)_inset] hover:bg-[var(--ocean)] hover:text-white",
-        ocean:
-          "bg-[var(--ocean)] text-white shadow-[0_1px_0_rgba(255,255,255,0.16)_inset] hover:brightness-110",
+          "bg-[var(--text)] text-[var(--bg)] shadow-[0_1px_0_rgba(255,255,255,0.14)_inset] hover:brightness-110",
         outline:
           "border border-[var(--line-strong)] bg-transparent text-[var(--text)] hover:border-[var(--text)] hover:bg-[var(--surface)]",
         subtle:
