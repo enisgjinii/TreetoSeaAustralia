@@ -7,7 +7,7 @@ export type TimberId = (typeof TIMBER_IDS)[number];
 export const FIN_SETUP_IDS = ["twin", "thruster", "quad"] as const;
 export type FinSetupId = (typeof FIN_SETUP_IDS)[number];
 
-export const FIN_TONE_IDS = ["timber", "ink", "bone", "ocean"] as const;
+export const FIN_TONE_IDS = ["timber", "ink"] as const;
 export type FinToneId = (typeof FIN_TONE_IDS)[number];
 
 export const SURFACE_FINISH_IDS = ["oil", "satin", "gloss"] as const;
@@ -36,6 +36,10 @@ export interface BoardConfig {
   timber: TimberId;
   fins: FinSetupId;
   finTone: FinToneId;
+  /** A colour picked by hand; when set it overrides the preset tone. */
+  finColor: string | null;
+  /** An uploaded logo stamped on the fins in place of the default mark. */
+  finLogo: string | null;
   finMark: boolean;
   surface: SurfaceFinishId;
 }

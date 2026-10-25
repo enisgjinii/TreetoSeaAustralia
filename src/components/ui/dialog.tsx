@@ -5,7 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { springSettle, transitionBase, transitionFast } from "@/lib/motion";
+import { springSettle, springSoft, transitionBase, transitionFast } from "@/lib/motion";
 
 const DialogOpenContext = React.createContext(false);
 
@@ -31,11 +31,15 @@ export function DialogContent({
   className,
   children,
   showClose = true,
+  from = "center",
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   showClose?: boolean;
+  /** `top` drops the panel in from the top edge, like a sheet. */
+  from?: "center" | "top";
 }) {
   const open = React.useContext(DialogOpenContext);
+  const sheet = from === "top";
 
   return (
     <DialogPrimitive.Portal forceMount>
@@ -55,22 +59,48 @@ export function DialogContent({
               forceMount
               {...props}
               className={cn(
-                "fixed left-1/2 top-1/2 z-[81] w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 focus:outline-none",
-                className,
+                sheet
+                  ? "fixed inset-x-0 top-0 z-[81] focus:outline-none"
+                  : "fixed left-1/2 top-1/2 z-[81] w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 focus:outline-none",
+                !sheet && className,
               )}
             >
               <motion.div
-                initial={{ opacity: 0, y: 14, scale: 0.975 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.985, transition: transitionFast }}
-                transition={springSettle}
-                className="relative overflow-hidden rounded-[26px] border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-[0_40px_120px_-30px_rgba(15,20,22,0.5)]"
+                initial={
+                  sheet
+                    ? { y: "-104%", opacity: 0.4, scale: 0.97 }
+                    : { opacity: 0, y: 14, scale: 0.975 }
+                }
+                animate={sheet ? { y: 0, opacity: 1, scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  sheet
+                    ? {
+                        y: "-104%",
+                        opacity: 0,
+                        scale: 0.98,
+                        transition: { duration: 0.32, ease: [0.5, 0, 0.75, 0] },
+                      }
+                    : { opacity: 0, y: 8, scale: 0.985, transition: transitionFast }
+                }
+                transition={
+                  sheet ? { type: "spring", stiffness: 210, damping: 27, mass: 1 } : springSettle
+                }
+                className={cn(
+                  "relative overflow-hidden border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-[0_40px_120px_-30px_rgba(15,20,22,0.5)]",
+                  sheet
+                    ? "mx-auto w-full max-w-[640px] rounded-b-[26px] border-x border-b"
+                    : "rounded-[26px] border",
+                  sheet && className,
+                )}
               >
                 {children}
                 {showClose && (
                   <DialogPrimitive.Close
                     aria-label="Close dialog"
-                    className="absolute right-4 top-4 z-10 grid size-9 place-items-center rounded-full border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] text-[var(--text-secondary)] backdrop-blur transition hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+                    className={cn(
+                      "absolute z-10 grid size-9 place-items-center rounded-full border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] text-[var(--text-secondary)] backdrop-blur transition hover:border-[var(--line-strong)] hover:text-[var(--text)]",
+                      sheet ? "left-1/2 top-3 -translate-x-1/2" : "right-4 top-4",
+                    )}
                   >
                     <X className="size-4" />
                   </DialogPrimitive.Close>

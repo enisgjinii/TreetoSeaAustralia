@@ -11,6 +11,7 @@ import { TimberSwatches } from "./TimberSwatches";
 import { FinishSwatches } from "./FinishSwatches";
 import { FinPicker } from "./FinPicker";
 import { OptionSwatch } from "./OptionSwatch";
+import { SectionLabel } from "./SectionLabel";
 
 const row = "pointer-events-auto flex w-full items-start justify-between gap-3";
 
@@ -39,7 +40,8 @@ export function ShapeRail() {
         dimmed && journeyVeil,
       )}
     >
-      <div className="flex w-[196px] flex-col items-center gap-4">
+      <div className="pointer-events-auto flex w-[196px] flex-col items-center gap-4">
+        <SectionLabel delay={0.24}>Type</SectionLabel>
         <motion.div {...rowEnter(0.28)} className={row}>
           {BOARD_LIST.map((board) => {
             const active = config.board === board.id;
@@ -61,10 +63,12 @@ export function ShapeRail() {
           })}
         </motion.div>
 
+        <SectionLabel delay={0.32}>Timber</SectionLabel>
         <motion.div {...rowEnter(0.36)} className={row}>
           <TimberSwatches value={config.timber} onChange={setTimber} className="w-full gap-3" />
         </motion.div>
 
+        <SectionLabel delay={0.4}>Finish</SectionLabel>
         <motion.div {...rowEnter(0.44)} className={row}>
           <FinishSwatches
             value={config.surface}

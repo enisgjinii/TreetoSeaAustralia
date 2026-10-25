@@ -22,6 +22,7 @@ const PARAM_KEYS = [
   "timber",
   "fins",
   "finTone",
+  "finColor",
   "finMark",
   "surface",
   "view",

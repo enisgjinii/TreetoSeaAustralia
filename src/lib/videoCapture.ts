@@ -50,10 +50,13 @@ export async function recordStageClip({
   word,
   durationMs = 6000,
   onProgress,
+  audio = null,
 }: {
   word: string;
   durationMs?: number;
   onProgress?: (progress: number) => void;
+  /** Sound to record alongside the picture; it stays owned by its source. */
+  audio?: MediaStream | null;
 }): Promise<RecordedClip> {
   const source = getCanvasElement();
   const encoder = pickEncoder();
@@ -78,7 +81,8 @@ export async function recordStageClip({
 
   paint();
 
-  const stream = frame.captureStream(30);
+  const picture = frame.captureStream(30);
+  const stream = new MediaStream([...picture.getVideoTracks(), ...(audio?.getAudioTracks() ?? [])]);
   const recorder = new MediaRecorder(stream, {
     mimeType: encoder.mimeType,
     videoBitsPerSecond: 14_000_000,
@@ -110,7 +114,7 @@ export async function recordStageClip({
 
   recorder.stop();
   const blob = await finished;
-  stream.getTracks().forEach((track) => track.stop());
+  picture.getTracks().forEach((track) => track.stop());
 
   return { blob, extension: encoder.extension, mimeType: encoder.mimeType };
 }

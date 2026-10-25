@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { Copy, Download, Film, Image as ImageIcon, type LucideIcon } from "lucide-react";
+import { Download, Film, Image as ImageIcon, Waves, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -11,6 +11,8 @@ import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { downloadBlob } from "@/lib/canvasCapture";
 import { canRecordClip, recordStageClip, supportsMp4 } from "@/lib/videoCapture";
 import { springSoft } from "@/lib/motion";
+import { seaAudioStream, startSea, stopSea } from "@/lib/seaSound";
+import { CINEMATIC_MS, startCinematic, stopCinematic } from "@/features/surfboard/three/cinematic";
 import { cn, formatDateStamp } from "@/lib/utils";
 
 const CLIP_SECONDS = 6;
@@ -35,32 +37,42 @@ function ExportOption({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      whileTap={disabled ? undefined : { scale: 0.985 }}
+      whileHover={disabled ? undefined : { y: -2 }}
+      whileTap={disabled ? undefined : { scale: 0.98 }}
       transition={springSoft}
       className={cn(
-        "relative flex items-center gap-3 overflow-hidden rounded-[16px] border px-4 py-3 text-left transition-colors",
+        "group relative flex flex-col justify-between gap-8 overflow-hidden rounded-[20px] bg-[var(--surface-raised)] p-5 text-left shadow-[0_1px_0_rgba(15,20,22,0.04),0_18px_40px_-28px_rgba(15,20,22,0.35)] transition-shadow duration-300",
         disabled
-          ? "cursor-not-allowed border-[var(--line)] opacity-60"
-          : "border-[var(--line)] hover:border-[var(--line-strong)] hover:bg-[color-mix(in_srgb,var(--text)_3%,transparent)]",
+          ? "cursor-not-allowed opacity-55"
+          : "hover:shadow-[0_1px_0_rgba(15,20,22,0.04),0_24px_50px_-26px_rgba(15,20,22,0.45)]",
       )}
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--text)_6%,transparent)]">
-        <Icon className="size-4" strokeWidth={1.7} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium leading-tight">{label}</span>
-        <span className="mt-0.5 block text-[10px] leading-tight text-[var(--text-muted)]">
+      <div className="flex items-start justify-between">
+        <span className="grid size-11 place-items-center rounded-full bg-[var(--text)] text-[var(--bg)]">
+          <Icon className="size-[18px]" strokeWidth={1.8} />
+        </span>
+        <span
+          className={cn(
+            "grid size-8 place-items-center rounded-full border border-[var(--line)] text-[var(--text-secondary)] transition-colors",
+            !disabled && "group-hover:border-[var(--text)] group-hover:text-[var(--text)]",
+          )}
+        >
+          <Download className="size-3.5" />
+        </span>
+      </div>
+      <div>
+        <span className="block text-[15px] font-medium leading-tight">{label}</span>
+        <span className="mt-1 block text-[11px] leading-tight text-[var(--text-muted)]">
           {meta}
         </span>
-      </span>
-      <Download className="size-3.5 shrink-0 text-[var(--text-muted)]" />
+      </div>
       {progress !== undefined && (
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[2px] bg-[color-mix(in_srgb,var(--text)_8%,transparent)]"
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-[color-mix(in_srgb,var(--text)_8%,transparent)]"
         >
           <span
-            className="block h-full origin-left bg-[var(--text)]"
+            className="block h-full origin-left bg-[var(--text)] transition-transform duration-200"
             style={{ transform: `scaleX(${progress})` }}
           />
         </span>
@@ -72,12 +84,13 @@ function ExportOption({
 export function SnapshotDialog() {
   const open = useUiStore((state) => state.snapshotOpen);
   const setOpen = useUiStore((state) => state.setSnapshotOpen);
+  const setCinematic = useUiStore((state) => state.setCinematic);
   const image = useUiStore((state) => state.snapshotImage);
   const pushToast = useUiStore((state) => state.pushToast);
   const config = useStudioStore((state) => state.config);
   const autoRotate = useStudioStore((state) => state.autoRotate);
   const toggleAutoRotate = useStudioStore((state) => state.toggleAutoRotate);
-  const { copyConfiguration, downloadSnapshot } = useStudioActions();
+  const { downloadSnapshot } = useStudioActions();
 
   const [recording, setRecording] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -133,69 +146,87 @@ export function SnapshotDialog() {
     }
   }, [recording, autoRotate, toggleAutoRotate, caption, config.board, pushToast]);
 
+  // The dialog steps away so the journey plays on the stage while it is recorded.
+  const exportJourney = useCallback(async () => {
+    if (recording) return;
+    if (!canRecordClip()) {
+      pushToast({
+        title: "Video export unavailable",
+        description: "This browser cannot record the 3D view.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setRecording(true);
+    setProgress(0);
+    setOpen(false);
+    startCinematic(false);
+    startSea();
+    setCinematic("playing");
+
+    try {
+      const clip = await recordStageClip({
+        word: caption,
+        durationMs: CINEMATIC_MS,
+        onProgress: setProgress,
+        audio: seaAudioStream(),
+      });
+      downloadBlob(
+        clip.blob,
+        `tree-to-sea-journey-${config.board}-${formatDateStamp()}.${clip.extension}`,
+      );
+      pushToast({ title: "Journey exported", description: "The full sea film.", tone: "success" });
+    } catch {
+      pushToast({
+        title: "Export failed",
+        description: "The journey could not be recorded. Try again in a moment.",
+        tone: "error",
+      });
+    } finally {
+      stopCinematic();
+      stopSea();
+      setCinematic("done");
+      setRecording(false);
+      setProgress(0);
+    }
+  }, [recording, caption, config.board, pushToast, setOpen, setCinematic]);
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-[640px]">
-        <div className="px-6 pt-7 sm:px-8">
-          <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            Export
-          </span>
-          <DialogTitle className="mt-2 text-[26px]">Take it with you.</DialogTitle>
-          <DialogDescription className="mt-1.5">
-            A still or a six-second turn, rendered here in your browser.
-          </DialogDescription>
-        </div>
+      <DialogContent from="top" className="max-w-[640px]">
+        <DialogTitle className="sr-only">Export</DialogTitle>
+        <DialogDescription className="sr-only">
+          Export an image or a video of this board.
+        </DialogDescription>
 
-        <div className="px-6 pb-6 pt-5 sm:px-8">
-          <div className="overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface-raised)]">
-            {image ? (
-              <img
-                src={image}
-                alt="Preview of the concept image with its configuration footer"
-                className="block max-h-[44svh] w-full object-contain"
-              />
-            ) : (
-              <div className="grid h-[240px] place-items-center text-[11px] text-[var(--text-muted)]">
-                Preparing the preview…
-              </div>
-            )}
-          </div>
-
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <ExportOption
-              icon={ImageIcon}
-              label="Image"
-              meta="PNG · full size"
-              disabled={!image || recording}
-              onClick={() => image && downloadSnapshot(image)}
-            />
-            <ExportOption
-              icon={Film}
-              label={recording ? "Recording" : "Video"}
-              meta={
-                recording
-                  ? `${(progress * CLIP_SECONDS).toFixed(1)}s of ${CLIP_SECONDS}s`
-                  : `${supportsMp4() ? "MP4" : "WebM"} · 1920 px · ${CLIP_SECONDS}s`
-              }
-              progress={recording ? progress : undefined}
-              disabled={recording}
-              onClick={exportVideo}
-            />
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <button
-              type="button"
-              onClick={copyConfiguration}
-              className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
-            >
-              <Copy className="size-3" />
-              Copy configuration
-            </button>
-            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">
-              Independent concept · generated locally
-            </p>
-          </div>
+        <div className="grid gap-3 px-5 pb-5 pt-14 sm:grid-cols-3 sm:px-6 sm:pb-6">
+          <ExportOption
+            icon={ImageIcon}
+            label="Still image"
+            meta="PNG · full size"
+            disabled={!image || recording}
+            onClick={() => image && downloadSnapshot(image)}
+          />
+          <ExportOption
+            icon={Film}
+            label={recording ? "Recording…" : "Turntable video"}
+            meta={
+              recording
+                ? `${(progress * CLIP_SECONDS).toFixed(1)}s of ${CLIP_SECONDS}s`
+                : `${supportsMp4() ? "MP4" : "WebM"} · 1920 px · ${CLIP_SECONDS}s`
+            }
+            progress={recording ? progress : undefined}
+            disabled={recording}
+            onClick={exportVideo}
+          />
+          <ExportOption
+            icon={Waves}
+            label="Sea journey"
+            meta={`Full film · ${CINEMATIC_MS / 1000}s`}
+            disabled={recording}
+            onClick={exportJourney}
+          />
         </div>
       </DialogContent>
     </Dialog>

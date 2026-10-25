@@ -1,16 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { FinSetupId, FinToneId, TimberId } from "@/features/surfboard/types";
 import { resolveFins } from "@/features/surfboard/presets/fins";
-import { FIN_TONES } from "@/features/surfboard/presets/finTones";
+import { FIN_TONES, CUSTOM_FIN_SHADE } from "@/features/surfboard/presets/finTones";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { getFinGeometry } from "@/features/surfboard/geometry/finGeometry";
 
 interface FinsProps {
   setup: FinSetupId;
   tone: FinToneId;
+  /** A hand-picked colour that overrides the preset tone. */
+  customColor?: string | null;
+  /** An uploaded logo, stamped in place of the default wave mark. */
+  logo?: string | null;
   mark: boolean;
   baseLength: number;
   baseWidth: number;
@@ -64,6 +68,8 @@ function getMarkTexture(ink: "ink" | "bone") {
 export function Fins({
   setup,
   tone,
+  customColor = null,
+  logo = null,
   mark,
   baseLength,
   baseWidth,
@@ -88,14 +94,36 @@ export function Fins({
   );
 
   const preset = FIN_TONES[tone];
+  const shade = customColor ? CUSTOM_FIN_SHADE : preset;
 
   const color = useMemo(() => {
+    if (customColor) return new THREE.Color(customColor);
     if (preset.color) return new THREE.Color(preset.color);
     const timberPreset = TIMBER_PRESETS[timber];
     return new THREE.Color(timberPreset.dark).lerp(new THREE.Color(timberPreset.base), 0.18);
-  }, [preset.color, timber]);
+  }, [customColor, preset.color, timber]);
 
-  const markTexture = useMemo(() => (mark ? getMarkTexture(preset.ink) : null), [mark, preset.ink]);
+  // The stamp flips to ink on a pale pick, so it always reads on the fin.
+  const markInk = useMemo<"ink" | "bone">(() => {
+    if (!customColor) return preset.ink;
+    const picked = new THREE.Color(customColor);
+    const luminance = 0.2126 * picked.r + 0.7152 * picked.g + 0.0722 * picked.b;
+    return luminance > 0.32 ? "ink" : "bone";
+  }, [customColor, preset.ink]);
+
+  const markTexture = useMemo(() => (mark ? getMarkTexture(markInk) : null), [mark, markInk]);
+
+  const logoTexture = useMemo(() => {
+    if (!mark || !logo) return null;
+    const texture = new THREE.TextureLoader().load(logo);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+  }, [mark, logo]);
+
+  useEffect(() => () => logoTexture?.dispose(), [logoTexture]);
+
+  const activeMark = logoTexture ?? markTexture;
 
   return (
     <group>
@@ -125,15 +153,15 @@ export function Fins({
             >
               <meshPhysicalMaterial
                 color={color}
-                roughness={preset.roughness}
+                roughness={shade.roughness}
                 metalness={0}
-                clearcoat={preset.clearcoat}
-                clearcoatRoughness={preset.clearcoatRoughness}
+                clearcoat={shade.clearcoat}
+                clearcoatRoughness={shade.clearcoatRoughness}
                 envMapIntensity={1.2}
                 side={THREE.DoubleSide}
               />
             </mesh>
-            {markTexture &&
+            {activeMark &&
               [1, -1].map((side) => (
                 <mesh
                   key={side}
@@ -147,7 +175,7 @@ export function Fins({
                 >
                   <planeGeometry args={[1, 1]} />
                   <meshBasicMaterial
-                    map={markTexture}
+                    map={activeMark}
                     transparent
                     depthWrite={false}
                     toneMapped={false}

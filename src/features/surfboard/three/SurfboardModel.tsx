@@ -270,6 +270,8 @@ function FishModel({ config, autoRotate, interactive }: Omit<ModelProps, "positi
       <Fins
         setup={config.fins}
         tone={config.finTone}
+        customColor={config.finColor}
+        logo={config.finLogo}
         mark={config.finMark}
         baseLength={fish.baseLength}
         baseWidth={fish.baseWidth}
@@ -311,6 +313,8 @@ function ProceduralModel({ config, autoRotate, interactive }: Omit<ModelProps, "
       <Fins
         setup={config.fins}
         tone={config.finTone}
+        customColor={config.finColor}
+        logo={config.finLogo}
         mark={config.finMark}
         baseLength={result.baseLength}
         baseWidth={result.baseWidth}

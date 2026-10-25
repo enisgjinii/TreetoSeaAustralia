@@ -26,6 +26,7 @@ import {
   getDefaultCompareVariant,
   normalizeCompare,
   normalizeConfig,
+  normalizeFinColor,
 } from "@/lib/config";
 
 interface StudioState {
@@ -45,6 +46,8 @@ interface StudioState {
   setTimber: (timber: TimberId) => void;
   setFins: (fins: FinSetupId) => void;
   setFinTone: (finTone: FinToneId) => void;
+  setFinColor: (finColor: string) => void;
+  setFinLogo: (finLogo: string | null) => void;
   toggleFinMark: () => void;
   setSurface: (surface: SurfaceFinishId) => void;
   setView: (view: CameraPreset) => void;
@@ -117,7 +120,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setFinTone: (finTone) => {
     const { config } = get();
-    set({ config: { ...config, finTone } });
+    set({ config: { ...config, finTone, finColor: null } });
+  },
+
+  setFinColor: (finColor) => {
+    const { config } = get();
+    set({ config: { ...config, finColor: normalizeFinColor(finColor) } });
+  },
+
+  setFinLogo: (finLogo) => {
+    const { config } = get();
+    set({ config: { ...config, finLogo } });
   },
 
   toggleFinMark: () => {

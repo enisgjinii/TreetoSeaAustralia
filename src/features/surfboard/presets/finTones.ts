@@ -38,28 +38,13 @@ export const FIN_TONES: Record<FinToneId, FinTonePreset> = {
     clearcoatRoughness: 0.09,
     ink: "bone",
   },
-  bone: {
-    id: "bone",
-    name: "Bone",
-    description: "Pale linen, hand-sanded and matte.",
-    color: "#e6dfd1",
-    swatch: "linear-gradient(135deg, #f6f1e6 0%, #e6dfd1 58%, #cec6b6 100%)",
-    roughness: 0.4,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.22,
-    ink: "ink",
-  },
-  ocean: {
-    id: "ocean",
-    name: "Ocean",
-    description: "A cool sea green with a wet gloss.",
-    color: "#1e525a",
-    swatch: "linear-gradient(135deg, #2f6d76 0%, #1e525a 58%, #123840 100%)",
-    roughness: 0.26,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.1,
-    ink: "bone",
-  },
 };
 
-export const FIN_TONE_LIST = [FIN_TONES.timber, FIN_TONES.ink, FIN_TONES.bone, FIN_TONES.ocean];
+/** A hand-picked colour is painted on: glossy, with no preset identity. */
+export const CUSTOM_FIN_SHADE = {
+  roughness: 0.3,
+  clearcoat: 0.9,
+  clearcoatRoughness: 0.1,
+};
+
+export const FIN_TONE_LIST = [FIN_TONES.timber, FIN_TONES.ink];

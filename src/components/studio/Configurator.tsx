@@ -25,7 +25,7 @@ type Option<T extends string | number> = { value: T; label: string };
 /** One line of the panel: title on the left, control on the right. */
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex min-h-[52px] items-center justify-between gap-4">
+    <div className="flex min-h-[52px] flex-col items-center justify-center gap-3 text-center">
       <div className="min-w-0">
         <p className="truncate text-[13px] leading-[1.2] text-[var(--text)]">{label}</p>
         {hint ? (
@@ -134,6 +134,7 @@ export function Configurator({
   const setTimber = useStudioStore((state) => state.setTimber);
   const setFins = useStudioStore((state) => state.setFins);
   const setFinTone = useStudioStore((state) => state.setFinTone);
+  const setFinColor = useStudioStore((state) => state.setFinColor);
   const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const setSurface = useStudioStore((state) => state.setSurface);
   const setCompareEnabled = useStudioStore((state) => state.setCompareEnabled);
@@ -235,7 +236,7 @@ export function Configurator({
           </Row>
 
           <div className="py-2">
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-col items-center gap-1.5 text-center">
               <p className="text-[13px] leading-none text-[var(--text)]">Timber</p>
               <p className="text-[11px] leading-none text-[var(--text-muted)]">
                 {timber.shortName}
@@ -264,16 +265,18 @@ export function Configurator({
           </Row>
 
           <div className="py-2">
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-col items-center gap-1.5 text-center">
               <p className="text-[13px] leading-none text-[var(--text)]">Fin colour</p>
               <p className="text-[11px] leading-none text-[var(--text-muted)]">
-                {FIN_TONES[config.finTone].name}
+                {config.finColor ? "Custom" : FIN_TONES[config.finTone].name}
               </p>
             </div>
             <FinToneSwatches
               value={config.finTone}
               timber={config.timber}
+              customColor={config.finColor}
               onChange={setFinTone}
+              onCustomColor={setFinColor}
               className="mt-3"
             />
           </div>

@@ -1,172 +1,146 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown } from "lucide-react";
-import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
+import { useEffect, useRef } from "react";
+import { motion } from "motion/react";
+import type { FinSetupId } from "@/features/surfboard/types";
 import { useStudioStore } from "@/stores/studio-store";
 import { springSoft } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { FinGlyph } from "./BoardGlyph";
 import { FinSwatches } from "./FinSwatches";
+import { readLogo } from "@/lib/logo";
 import { FinToneSwatches } from "./FinToneSwatches";
+import { SectionLabel } from "./SectionLabel";
 
 /**
- * Fins folded into one rail dropdown. Opening it turns the board tail-on and
- * pulls the camera into the cluster, so each choice is judged where it lives.
+ * Fins, colour and stamp as open sections in the rail, like shape and timber.
+ * While the rail shows them the camera settles on the fin cluster.
  */
 export function FinPicker() {
-  const [open, setOpen] = useState(false);
-  const groupRef = useRef<HTMLDivElement>(null);
-
   const config = useStudioStore((state) => state.config);
   const setFins = useStudioStore((state) => state.setFins);
   const setFinTone = useStudioStore((state) => state.setFinTone);
+  const setFinColor = useStudioStore((state) => state.setFinColor);
+  const setFinLogo = useStudioStore((state) => state.setFinLogo);
+  const inputRef = useRef<HTMLInputElement>(null);
   const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const focusFins = useStudioStore((state) => state.focusFins);
   const releaseFins = useStudioStore((state) => state.releaseFins);
 
-  const setup = FIN_SETUP_LIST.find((item) => item.id === config.fins) ?? FIN_SETUP_LIST[0];
-
-  const close = useCallback(() => {
-    setOpen(false);
-    releaseFins();
-  }, [releaseFins]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!groupRef.current?.contains(event.target as Node)) close();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, close]);
-
-  // Leaving the rail for a narrow stage folds the picker away with the camera.
-  const openRef = useRef(open);
-  useEffect(() => {
-    openRef.current = open;
-  }, [open]);
-  useEffect(() => {
-    return () => {
-      if (openRef.current) releaseFins();
-    };
-  }, [releaseFins]);
-
-  const toggle = () => {
-    if (open) {
-      close();
-      return;
-    }
-    setOpen(true);
+  // The camera zooms in only when a fin setup is picked, then backs out once the
+  // rail has been idle. Colour and stamp changes keep the close-up without moving it.
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hold = () => {
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      settle.current = null;
+      releaseFins();
+    }, 1800);
+  };
+  const pickFins = (id: FinSetupId) => {
+    setFins(id);
     focusFins();
+    hold();
   };
 
+  useEffect(() => {
+    return () => {
+      if (settle.current) {
+        clearTimeout(settle.current);
+        releaseFins();
+      }
+    };
+  }, [releaseFins]);
+
   return (
-    <div ref={groupRef} className="pointer-events-auto relative w-full">
-      <motion.button
+    <div className="pointer-events-auto flex w-full flex-col items-center gap-4">
+      <SectionLabel delay={0.5}>Fins</SectionLabel>
+      <FinSwatches value={config.fins} onChange={pickFins} className="w-full gap-3" />
+
+      <SectionLabel delay={0.56}>Colour</SectionLabel>
+      <FinToneSwatches
+        value={config.finTone}
+        timber={config.timber}
+        customColor={config.finColor}
+        onChange={(id) => {
+          setFinTone(id);
+          hold();
+        }}
+        onCustomColor={(color) => {
+          setFinColor(color);
+          hold();
+        }}
+        className="w-full"
+      />
+
+      <SectionLabel delay={0.62}>Stamped mark</SectionLabel>
+      <button
         type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls="fin-picker"
-        aria-label={`Fins: ${setup.name}`}
-        whileTap={{ scale: 0.98 }}
-        transition={springSoft}
-        className={cn(
-          "group flex h-8 w-full items-center justify-between gap-2 rounded-full border px-3 transition-colors duration-200",
-          open
-            ? "border-[color-mix(in_srgb,var(--text)_26%,transparent)] text-[var(--text)]"
-            : "border-[var(--line)] text-[var(--text-secondary)] hover:border-[var(--line-strong)] hover:text-[var(--text)]",
-        )}
+        role="switch"
+        aria-checked={config.finMark}
+        aria-label="Stamped fin mark"
+        onClick={() => {
+          toggleFinMark();
+          hold();
+        }}
+        className="group/stamp relative flex h-6 items-center justify-center"
       >
-        <span className="flex items-center gap-1.5">
-          <FinGlyph count={setup.count} className="h-3 w-auto" />
-          <span className="text-[10px] leading-none">Fins</span>
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="text-[10px] leading-none">{setup.name}</span>
-          <ChevronDown
+        <span
+          className={cn(
+            "relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-300",
+            config.finMark
+              ? "bg-[var(--switch-on)]"
+              : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
+          )}
+        >
+          <motion.span
+            layout
+            transition={springSoft}
             className={cn(
-              "size-3 opacity-55 transition-transform duration-200",
-              open && "rotate-180",
+              "absolute top-[2px] size-[14px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)]",
+              config.finMark ? "left-[14px]" : "left-[2px]",
             )}
           />
         </span>
-      </motion.button>
+      </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            key="fin-picker"
-            id="fin-picker"
-            role="group"
-            aria-label="Fin options"
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.985 }}
-            transition={springSoft}
-            className="absolute left-0 top-[calc(100%+10px)] z-40 w-[216px] origin-top"
+      {config.finMark && (
+        <div className="flex items-center justify-center gap-3 text-[11px]">
+          {config.finLogo && (
+            <img
+              src={config.finLogo}
+              alt=""
+              className="size-7 rounded-full bg-[var(--surface)] object-contain shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)]"
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
           >
-            <div className="flex flex-col gap-5">
-              <FinSwatches
-                value={config.fins}
-                onChange={setFins}
-                ringOffset="clear"
-                className="w-full gap-3"
-              />
-              <FinToneSwatches
-                value={config.finTone}
-                timber={config.timber}
-                onChange={setFinTone}
-                className="w-full gap-3"
-              />
-              <button
-                type="button"
-                role="switch"
-                aria-checked={config.finMark}
-                aria-label="Stamped fin mark"
-                onClick={toggleFinMark}
-                className="group/stamp flex h-6 w-full items-center justify-between"
-              >
-                <span
-                  className={cn(
-                    "text-[10px] leading-none transition-colors",
-                    config.finMark
-                      ? "text-[var(--text)]"
-                      : "text-[var(--text-muted)] group-hover/stamp:text-[var(--text-secondary)]",
-                  )}
-                >
-                  Stamped mark
-                </span>
-                <span
-                  className={cn(
-                    "relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-300",
-                    config.finMark
-                      ? "bg-[var(--switch-on)]"
-                      : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
-                  )}
-                >
-                  <motion.span
-                    layout
-                    transition={springSoft}
-                    className={cn(
-                      "absolute top-[2px] size-[14px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)]",
-                      config.finMark ? "left-[14px]" : "left-[2px]",
-                    )}
-                  />
-                </span>
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {config.finLogo ? "Replace logo" : "Upload logo"}
+          </button>
+          {config.finLogo && (
+            <button
+              type="button"
+              onClick={() => setFinLogo(null)}
+              className="text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+            >
+              Remove
+            </button>
+          )}
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) setFinLogo(await readLogo(file));
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

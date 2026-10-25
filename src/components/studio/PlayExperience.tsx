@@ -7,6 +7,7 @@ import { useUiStore } from "@/stores/ui-store";
 import { useReducedMotion } from "@/hooks/useThemeMode";
 import { cinematicTime, startCinematic, stopCinematic } from "@/features/surfboard/three/cinematic";
 import { springSoft } from "@/lib/motion";
+import { startSea, stopSea } from "@/lib/seaSound";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,12 +31,14 @@ export function PlayExperience() {
   const finish = useCallback(() => {
     clearTimer();
     stopCinematic();
+    stopSea();
     setCinematic("done");
   }, [clearTimer, setCinematic]);
 
   const begin = useCallback(() => {
     clearTimer();
     startCinematic(reduced);
+    startSea();
     setCinematic("playing");
     // The clock pauses with the tab, so the film ends when the clock does.
     timer.current = window.setInterval(() => {
@@ -47,6 +50,7 @@ export function PlayExperience() {
     return () => {
       clearTimer();
       stopCinematic();
+      stopSea();
     };
   }, [clearTimer]);
 
