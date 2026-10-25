@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
   Camera,
+  Check,
   ChevronDown,
   Maximize2,
   Minimize2,
@@ -187,6 +188,8 @@ export function ControlBar({
   const setCompareVariant = useStudioStore((state) => state.setCompareVariant);
   const reset = useStudioStore((state) => state.reset);
   const toggleAutoRotate = useStudioStore((state) => state.toggleAutoRotate);
+  const sizeCompare = useStudioStore((state) => state.sizeCompare);
+  const toggleSizeCompare = useStudioStore((state) => state.toggleSizeCompare);
   const setEnquiryOpen = useUiStore((state) => state.setEnquiryOpen);
   const pushToast = useUiStore((state) => state.pushToast);
   const { takeSnapshot } = useStudioActions();
@@ -336,6 +339,33 @@ export function ControlBar({
               </AnimatePresence>
             </div>
           </Chip>
+
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={sizeCompare}
+            aria-label="Compare sizes"
+            onClick={toggleSizeCompare}
+            className={cn(
+              "flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors duration-200",
+              sizeCompare
+                ? "bg-[var(--text)] text-[var(--bg)]"
+                : "text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--text)_7%,transparent)] hover:text-[var(--text)]",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-3.5 place-items-center rounded-[4px] border transition-colors",
+                sizeCompare
+                  ? "border-transparent bg-[var(--bg)]/25"
+                  : "border-[var(--line-strong)]",
+              )}
+            >
+              {sizeCompare && <Check className="size-2.5" strokeWidth={3.2} />}
+            </span>
+            Sizes
+          </button>
         </div>
 
         <Divider className="hidden lg:block" />

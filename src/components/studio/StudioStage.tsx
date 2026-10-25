@@ -15,6 +15,7 @@ import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
 import { springSettle, springSoft } from "@/lib/motion";
+import { cn, formatFeetInches } from "@/lib/utils";
 
 const SurfboardCanvas = dynamic(() => import("@/features/surfboard/three/SurfboardCanvas"), {
   ssr: false,
@@ -24,6 +25,8 @@ const SurfboardCanvas = dynamic(() => import("@/features/surfboard/three/Surfboa
 export function StudioStage() {
   const config = useStudioStore((state) => state.config);
   const compare = useStudioStore((state) => state.compare);
+  const sizeCompare = useStudioStore((state) => state.sizeCompare);
+  const setLength = useStudioStore((state) => state.setLength);
   const stageRef = useRef<HTMLElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -110,6 +113,40 @@ export function StudioStage() {
                 <span className="text-[var(--text)]">{item.detail}</span>
               </motion.div>
             ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {sizeCompare && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={springSettle}
+            className="pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-4 lg:bottom-[84px]"
+          >
+            <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--hairline)] p-1 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.3)]">
+              {BOARD_PRESETS[config.board].lengthOptions.map((length) => {
+                const active = config.lengthIn === length;
+                return (
+                  <button
+                    key={length}
+                    type="button"
+                    onClick={() => setLength(length)}
+                    aria-pressed={active}
+                    className={cn(
+                      "h-7 rounded-full px-3 text-[10px] font-medium tabular-nums transition-colors",
+                      active
+                        ? "bg-[var(--text)] text-[var(--bg)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text)]",
+                    )}
+                  >
+                    {formatFeetInches(length)}
+                  </button>
+                );
+              })}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

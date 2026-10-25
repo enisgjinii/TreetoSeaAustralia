@@ -5,13 +5,14 @@ import * as THREE from "three";
 import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { getComparisonConfig } from "@/lib/config";
-import { getBoardDimensions } from "@/features/surfboard/presets/boards";
+import { BOARD_PRESETS, getBoardDimensions } from "@/features/surfboard/presets/boards";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { useStudioStore } from "@/stores/studio-store";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { registerHiResFrame } from "@/lib/canvasCapture";
 import { SurfboardModel } from "./SurfboardModel";
 import { CameraRig, paintStageCamera } from "./CameraRig";
+import { SizeAnnotations } from "./SizeAnnotations";
 
 /** Carried under an arm: laid across the frame, deck angled to the camera. */
 const CARRY_POSE = { x: -0.18, y: 0.3, z: -Math.PI / 2 };
@@ -90,6 +91,7 @@ export function StudioScene() {
   const hotspot = useStudioStore((state) => state.hotspot);
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
+  const sizeCompare = useStudioStore((state) => state.sizeCompare);
   const { theme } = useThemeMode();
   const shadowTexture = useShadowTexture();
 
@@ -113,10 +115,42 @@ export function StudioScene() {
   // dimension runs vertically and which runs horizontally.
   const held = view === "hand";
   const pose = held ? CARRY_POSE : undefined;
+
+  // "Sizes" lays every length of the current shape out in one line.
+  const sizes = sizeCompare && !enabled && !held ? BOARD_PRESETS[config.board].lengthOptions : null;
+  const sizeBoards = sizes
+    ? sizes.map((lengthIn) => {
+        const sizeConfig = { ...config, lengthIn };
+        return { config: sizeConfig, dims: getBoardDimensions(config.board, lengthIn) };
+      })
+    : null;
+  const sizeWidths = sizeBoards?.map((entry) => entry.dims.widthM) ?? [];
+  const sizeSpacing = sizeWidths.length ? Math.max(...sizeWidths) + 0.2 : 0;
+  const sizesSpan = sizeWidths.length
+    ? sizeSpacing * (sizeWidths.length - 1) + Math.max(...sizeWidths)
+    : 0;
+  const sizesLength = sizeBoards?.length
+    ? Math.max(...sizeBoards.map((entry) => entry.dims.lengthM))
+    : 0;
+  const sizeLayout = sizeBoards
+    ? sizeBoards.map((entry, index) => ({
+        ...entry,
+        x: (index - (sizeBoards.length - 1) / 2) * sizeSpacing,
+        // Stand every board on the same floor line, so none of them floats.
+        y: -(sizesLength - entry.dims.lengthM) / 2,
+      }))
+    : null;
+
   const span = enabled
     ? (dims.widthM + compareDims.widthM) / 2 + 0.22 + Math.max(dims.widthM, compareDims.widthM)
-    : dims.widthM;
-  const maxLength = enabled ? Math.max(dims.lengthM, compareDims.lengthM) : dims.lengthM;
+    : sizeBoards
+      ? sizesSpan
+      : dims.widthM;
+  const maxLength = enabled
+    ? Math.max(dims.lengthM, compareDims.lengthM)
+    : sizeBoards
+      ? sizesLength
+      : dims.lengthM;
   const offset = enabled ? (dims.widthM + compareDims.widthM) / 4 + 0.11 : 0;
   const shadowColor = theme === "dark" ? "#050606" : "#4a4033";
 
@@ -128,7 +162,7 @@ export function StudioScene() {
         view={view}
         hotspot={hotspot}
         length={held ? dims.widthM : maxLength}
-        compare={enabled && !held}
+        compare={(enabled || Boolean(sizeBoards)) && !held}
         compareSpan={held ? maxLength : span}
       />
       <ambientLight intensity={0.3} />
@@ -176,23 +210,50 @@ export function StudioScene() {
       </Environment>
 
       <group>
-        <SurfboardModel
-          config={config}
-          position={enabled ? [-offset, 0, 0] : [0, 0, 0]}
-          autoRotate={autoRotate && !held}
-          interactive={!enabled}
-          pose={pose}
-        />
-        {enabled && (
-          <SurfboardModel
-            config={compareConfig}
-            position={[offset, 0, 0]}
-            autoRotate={false}
-            interactive={false}
-            pose={pose}
-          />
+        {sizeLayout ? (
+          sizeLayout.map((entry) => (
+            <SurfboardModel
+              key={entry.config.lengthIn}
+              config={entry.config}
+              position={[entry.x, entry.y, 0]}
+              autoRotate={false}
+              interactive={false}
+              pose={pose}
+            />
+          ))
+        ) : (
+          <>
+            <SurfboardModel
+              config={config}
+              position={[enabled ? -offset : 0, 0, 0]}
+              autoRotate={autoRotate && !held}
+              interactive={!enabled}
+              pose={pose}
+            />
+            {enabled && (
+              <SurfboardModel
+                config={compareConfig}
+                position={[offset, 0, 0]}
+                autoRotate={false}
+                interactive={false}
+                pose={pose}
+              />
+            )}
+          </>
         )}
       </group>
+
+      {sizeLayout && (
+        <SizeAnnotations
+          boards={sizeLayout.map((entry) => ({
+            lengthIn: entry.config.lengthIn,
+            dims: entry.dims,
+            x: entry.x,
+            y: entry.y,
+          }))}
+          selectedLengthIn={config.lengthIn}
+        />
+      )}
 
       {!held && (
         <>

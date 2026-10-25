@@ -37,6 +37,8 @@ interface StudioState {
   autoRotate: boolean;
   detailsVisible: boolean;
   hydrated: boolean;
+  /** Shows every length of the current shape side by side. */
+  sizeCompare: boolean;
   setBoard: (board: BoardId) => void;
   setLength: (lengthIn: number) => void;
   setTimber: (timber: TimberId) => void;
@@ -50,6 +52,7 @@ interface StudioState {
   toggleAutoRotate: () => void;
   toggleDetails: () => void;
   toggleCompare: () => void;
+  toggleSizeCompare: () => void;
   setCompareEnabled: (enabled: boolean) => void;
   setCompareDimension: (dimension: CompareDimension) => void;
   setCompareVariant: (variant: string) => void;
@@ -66,6 +69,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   autoRotate: false,
   detailsVisible: true,
   hydrated: false,
+  sizeCompare: false,
 
   setBoard: (board) => {
     const { config, compare } = get();
@@ -86,6 +90,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setLength: (lengthIn) => {
     const { config, compare } = get();
+    if (lengthIn === config.lengthIn) return;
     const nextConfig = normalizeConfig({ ...config, lengthIn });
     set({
       config: nextConfig,
@@ -166,6 +171,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       view: dimension === "timber" ? "deck" : dimension === "fins" ? "bottom" : "hero",
       hotspot: null,
       autoRotate: false,
+      sizeCompare: false,
+    });
+  },
+
+  toggleSizeCompare: () => {
+    const { sizeCompare, compare } = get();
+    set({
+      sizeCompare: !sizeCompare,
+      // One comparison at a time: the size line and side-by-side share the stage.
+      compare: !sizeCompare ? { ...compare, enabled: false } : compare,
+      autoRotate: false,
     });
   },
 
@@ -187,6 +203,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         compare.dimension === "timber" ? "deck" : compare.dimension === "fins" ? "bottom" : "hero",
       hotspot: null,
       autoRotate: false,
+      sizeCompare: false,
     });
   },
 
@@ -219,6 +236,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       compare: DEFAULT_COMPARE,
       autoRotate: false,
       detailsVisible: true,
+      sizeCompare: false,
     });
   },
 

@@ -222,6 +222,24 @@ function useBoardPose(
   });
 }
 
+/** Eases the board between slots, so pairs slide instead of jumping. */
+function useModelPosition(
+  groupRef: React.RefObject<THREE.Group | null>,
+  position: [number, number, number] | undefined,
+  reduced: boolean,
+) {
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+    const damping = reduced ? 1000 : 5.5;
+    const step = Math.min(delta, 0.05);
+    const target = position ?? [0, 0, 0];
+    group.position.x = THREE.MathUtils.damp(group.position.x, target[0], damping, step);
+    group.position.y = THREE.MathUtils.damp(group.position.y, target[1], damping, step);
+    group.position.z = THREE.MathUtils.damp(group.position.z, target[2], damping, step);
+  });
+}
+
 function FishModel({ config, autoRotate, interactive }: Omit<ModelProps, "position">) {
   const fish = useFishGeometry();
   const groupRef = useRef<THREE.Group>(null);
@@ -311,10 +329,12 @@ export function SurfboardModel({ config, position, autoRotate, interactive, pose
   const { shape, groupRef } = useShapeReveal(config, reduced || !hydrated);
   const poseRef = useRef<THREE.Group>(null);
   useBoardPose(poseRef, pose, reduced);
+  const positionRef = useRef<THREE.Group>(null);
+  useModelPosition(positionRef, position, reduced);
   const shown = useMemo(() => ({ ...config, ...shape }), [config, shape]);
 
   return (
-    <group position={position}>
+    <group ref={positionRef}>
       <group ref={poseRef}>
         <group ref={groupRef}>
           <Suspense fallback={null}>
