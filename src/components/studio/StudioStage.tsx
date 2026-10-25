@@ -67,7 +67,7 @@ export function StudioStage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        className="stage-canvas absolute inset-0"
+        className="stage-canvas absolute inset-0 z-10"
       >
         <SurfboardCanvas />
       </motion.div>

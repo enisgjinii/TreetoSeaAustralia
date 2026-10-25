@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -10,6 +10,7 @@ import { prepareFishGeometry, type FishGeometryResult } from "@/features/surfboa
 import { getProceduralBoard } from "@/features/surfboard/geometry/procedural";
 import { sampleOutlineHalfWidth, sampleSurface } from "@/features/surfboard/geometry/surface";
 import { useWoodMaterial } from "@/features/surfboard/materials/useWoodMaterial";
+import { useStudioStore } from "@/stores/studio-store";
 import { useReducedMotion } from "@/hooks/useThemeMode";
 import { Fins } from "./Fins";
 
@@ -35,6 +36,141 @@ interface ModelProps {
   interactive: boolean;
 }
 
+/** The parts of a configuration that belong to the outline itself. */
+type ShapeIdentity = Pick<BoardConfig, "board" | "lengthIn" | "fins">;
+
+/** Angular speed of the shape reveal, in radians per second. */
+const REVEAL_SPEED = 6;
+const SWELL_SCALE = 0.07;
+const SWELL_LIFT = 0.022;
+const SWELL_DEPTH = 0.055;
+const SWELL_TILT = 0.05;
+const easeInCubic = (t: number) => t * t * t;
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+
+const identityOf = (config: BoardConfig): ShapeIdentity => ({
+  board: config.board,
+  lengthIn: config.lengthIn,
+  fins: config.fins,
+});
+
+const sameShape = (a: ShapeIdentity, b: ShapeIdentity) =>
+  a.board === b.board && a.lengthIn === b.lengthIn && a.fins === b.fins;
+
+/** First angle at or after `from` where the board is edge-on to the camera. */
+function nextEdgeOn(from: number) {
+  const edge = Math.PI / 2;
+  return edge + Math.ceil((from - edge) / Math.PI) * Math.PI;
+}
+
+/** First full turn at or after `from`, so the reveal always ends facing front. */
+function nextFullTurn(from: number) {
+  return Math.ceil(from / (Math.PI * 2)) * Math.PI * 2;
+}
+
+interface RevealFlight {
+  elapsed: number;
+  swapped: boolean;
+  startYaw: number;
+  edgeYaw: number;
+  endYaw: number;
+  outDuration: number;
+  inDuration: number;
+}
+
+/**
+ * A shape change plays as one turn of the board: it swings away until it is
+ * edge-on, swaps geometry on that hidden frame, then carries the new outline
+ * round into place while swelling and settling. An interrupted turn simply
+ * retargets the nearest edge-on, so fast clicking never snaps.
+ */
+function useShapeReveal(config: BoardConfig, instant: boolean) {
+  const [shape, setShape] = useState<ShapeIdentity>(() => identityOf(config));
+  const groupRef = useRef<THREE.Group>(null);
+  const flight = useRef<RevealFlight | null>(null);
+  const previousBoard = useRef(config.board);
+
+  // Frames and effects read the freshest store values without resubscribing.
+  const live = useRef(config);
+  live.current = config;
+  const still = useRef(instant);
+  still.current = instant;
+
+  /** Adopt the newest store shape without churning a render when nothing moved. */
+  const showLive = useCallback(() => {
+    const next = identityOf(live.current);
+    setShape((current) => (sameShape(current, next) ? current : next));
+  }, []);
+
+  useEffect(() => {
+    if (previousBoard.current === config.board) return;
+    previousBoard.current = config.board;
+
+    if (still.current) {
+      flight.current = null;
+      showLive();
+      return;
+    }
+
+    const startYaw = groupRef.current?.rotation.y ?? 0;
+    const edgeYaw = nextEdgeOn(startYaw);
+    const endYaw = nextFullTurn(edgeYaw);
+    flight.current = {
+      elapsed: 0,
+      swapped: false,
+      startYaw,
+      edgeYaw,
+      endYaw,
+      outDuration: Math.max(0.12, (edgeYaw - startYaw) / REVEAL_SPEED),
+      inDuration: Math.max(0.2, (endYaw - edgeYaw) / REVEAL_SPEED),
+    };
+  }, [config.board, showLive]);
+
+  // Length and fin edits outside a turn follow the store immediately.
+  useEffect(() => {
+    if (flight.current) return;
+    showLive();
+  }, [config.board, config.lengthIn, config.fins, showLive]);
+
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    const active = flight.current;
+    if (!group || !active) return;
+
+    active.elapsed += Math.min(delta, 0.05);
+
+    if (!active.swapped && active.elapsed >= active.outDuration) {
+      active.swapped = true;
+      showLive();
+    }
+
+    const total = active.outDuration + active.inDuration;
+    const swell = Math.sin(Math.PI * Math.min(1, active.elapsed / total));
+    group.scale.setScalar(1 - SWELL_SCALE * swell);
+    group.position.set(0, SWELL_LIFT * swell, SWELL_DEPTH * swell);
+    group.rotation.z = SWELL_TILT * swell;
+
+    if (active.elapsed < active.outDuration) {
+      const t = active.elapsed / active.outDuration;
+      group.rotation.y = active.startYaw + (active.edgeYaw - active.startYaw) * easeInCubic(t);
+      return;
+    }
+
+    const t = Math.min(1, (active.elapsed - active.outDuration) / active.inDuration);
+    group.rotation.y = active.edgeYaw + (active.endYaw - active.edgeYaw) * easeOutCubic(t);
+
+    if (t >= 1) {
+      flight.current = null;
+      group.rotation.set(0, 0, 0);
+      group.position.set(0, 0, 0);
+      group.scale.setScalar(1);
+      showLive();
+    }
+  });
+
+  return { shape, groupRef };
+}
+
 function useBoardRotation(
   groupRef: React.RefObject<THREE.Group | null>,
   autoRotate: boolean,
@@ -58,10 +194,9 @@ function useBoardRotation(
 
 function FishModel({
   config,
-  position,
   autoRotate,
   interactive,
-}: ModelProps) {
+}: Omit<ModelProps, "position">) {
   const fish = useFishGeometry();
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
@@ -82,7 +217,7 @@ function FishModel({
   );
 
   return (
-    <group ref={groupRef} position={position} scale={scale}>
+    <group ref={groupRef} scale={scale}>
       <mesh ref={meshRef} geometry={fish.geometry} material={material} castShadow receiveShadow />
       <Fins
         setup={config.fins}
@@ -98,10 +233,9 @@ function FishModel({
 
 function ProceduralModel({
   config,
-  position,
   autoRotate,
   interactive,
-}: ModelProps) {
+}: Omit<ModelProps, "position">) {
   const result = useMemo(() => getProceduralBoard(config.board), [config.board]);
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
@@ -122,7 +256,7 @@ function ProceduralModel({
   );
 
   return (
-    <group ref={groupRef} position={position} scale={scale}>
+    <group ref={groupRef} scale={scale}>
       <mesh ref={meshRef} geometry={result.geometry} material={material} castShadow receiveShadow />
       <Fins
         setup={config.fins}
@@ -136,11 +270,25 @@ function ProceduralModel({
   );
 }
 
-export function SurfboardModel(props: ModelProps) {
+export function SurfboardModel({ config, position, autoRotate, interactive }: ModelProps) {
+  const hydrated = useStudioStore((state) => state.hydrated);
+  const reduced = useReducedMotion();
+  // A restored configuration should simply appear; only a deliberate pick turns.
+  const { shape, groupRef } = useShapeReveal(config, reduced || !hydrated);
+  const shown = useMemo(() => ({ ...config, ...shape }), [config, shape]);
+
   return (
-    <Suspense fallback={null}>
-      {props.config.board === "fish" ? <FishModel {...props} /> : <ProceduralModel {...props} />}
-    </Suspense>
+    <group position={position}>
+      <group ref={groupRef}>
+        <Suspense fallback={null}>
+          {shown.board === "fish" ? (
+            <FishModel config={shown} autoRotate={autoRotate} interactive={interactive} />
+          ) : (
+            <ProceduralModel config={shown} autoRotate={autoRotate} interactive={interactive} />
+          )}
+        </Suspense>
+      </group>
+    </group>
   );
 }
 
