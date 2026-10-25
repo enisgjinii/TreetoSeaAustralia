@@ -8,6 +8,7 @@ import type {
   CompareDimension,
   CompareState,
   FinSetupId,
+  FinToneId,
   HotspotId,
   SurfaceFinishId,
   TimberId,
@@ -40,6 +41,8 @@ interface StudioState {
   setLength: (lengthIn: number) => void;
   setTimber: (timber: TimberId) => void;
   setFins: (fins: FinSetupId) => void;
+  setFinTone: (finTone: FinToneId) => void;
+  toggleFinMark: () => void;
   setSurface: (surface: SurfaceFinishId) => void;
   setView: (view: CameraPreset) => void;
   openHotspot: (hotspot: HotspotId) => void;
@@ -101,6 +104,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const { config, compare } = get();
     const nextConfig = { ...config, fins };
     set({ config: nextConfig, compare: normalizeCompare(compare, nextConfig) });
+  },
+
+  setFinTone: (finTone) => {
+    const { config } = get();
+    set({ config: { ...config, finTone } });
+  },
+
+  toggleFinMark: () => {
+    const { config } = get();
+    set({ config: { ...config, finMark: !config.finMark } });
   },
 
   setSurface: (surface) => {

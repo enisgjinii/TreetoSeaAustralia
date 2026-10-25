@@ -4,6 +4,7 @@ import {
   CAMERA_PRESET_IDS,
   COMPARE_DIMENSIONS,
   FIN_SETUP_IDS,
+  FIN_TONE_IDS,
   SURFACE_FINISH_IDS,
   TIMBER_IDS,
   type BoardConfig,
@@ -18,6 +19,7 @@ import {
   getDefaultLength,
 } from "@/features/surfboard/presets/boards";
 import { FIN_SETUPS } from "@/features/surfboard/presets/fins";
+import { FIN_TONES } from "@/features/surfboard/presets/finTones";
 import { SURFACE_FINISHES } from "@/features/surfboard/presets/finishes";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { formatFeetInches } from "@/lib/utils";
@@ -28,6 +30,8 @@ export const configSchema = z
     lengthIn: z.number().int().min(68).max(110),
     timber: z.enum(TIMBER_IDS),
     fins: z.enum(FIN_SETUP_IDS),
+    finTone: z.enum(FIN_TONE_IDS).default("timber"),
+    finMark: z.boolean().default(false),
     surface: z.enum(SURFACE_FINISH_IDS),
   })
   .superRefine((value, ctx) => {
@@ -50,10 +54,12 @@ export const compareSchema = z.object({
 });
 
 export const DEFAULT_CONFIG: BoardConfig = {
-  board: "fish",
-  lengthIn: 78,
+  board: "splinter",
+  lengthIn: 86,
   timber: "natural",
-  fins: "twin",
+  fins: "thruster",
+  finTone: "timber",
+  finMark: false,
   surface: "satin",
 };
 
@@ -160,6 +166,7 @@ export function parseConfigSearchParams(searchParams: URLSearchParams): {
 
   const timberResult = z.enum(TIMBER_IDS).safeParse(searchParams.get("timber"));
   const finsResult = z.enum(FIN_SETUP_IDS).safeParse(searchParams.get("fins"));
+  const finToneResult = z.enum(FIN_TONE_IDS).safeParse(searchParams.get("finTone"));
   const surfaceResult = z.enum(SURFACE_FINISH_IDS).safeParse(searchParams.get("surface"));
   const viewResult = cameraSchema.safeParse(searchParams.get("view"));
 
@@ -168,6 +175,8 @@ export function parseConfigSearchParams(searchParams: URLSearchParams): {
     lengthIn,
     timber: timberResult.success ? timberResult.data : DEFAULT_CONFIG.timber,
     fins: finsResult.success ? finsResult.data : BOARD_PRESETS[board].defaultFins,
+    finTone: finToneResult.success ? finToneResult.data : DEFAULT_CONFIG.finTone,
+    finMark: searchParams.get("finMark") === "1",
     surface: surfaceResult.success ? surfaceResult.data : DEFAULT_CONFIG.surface,
   };
 
@@ -199,6 +208,8 @@ export function serializeConfig(
   params.set("length", String(config.lengthIn));
   params.set("timber", config.timber);
   params.set("fins", config.fins);
+  params.set("finTone", config.finTone);
+  if (config.finMark) params.set("finMark", "1");
   params.set("surface", config.surface);
   params.set("view", view);
   if (compare.enabled) {
@@ -222,6 +233,7 @@ export function formatConfiguration(config: BoardConfig, view?: CameraPreset) {
     `Length: ${formatFeetInches(config.lengthIn)}  ·  ${width}" wide  ·  ${thickness}" thick`,
     `Timber: ${timber.name}`,
     `Fin setup: ${fins.name}`,
+    `Fin colour: ${FIN_TONES[config.finTone].name}${config.finMark ? " · stamped mark" : ""}`,
     `Surface: ${surface.name}`,
   ];
   if (view) {

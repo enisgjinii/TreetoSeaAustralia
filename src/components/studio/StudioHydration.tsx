@@ -15,7 +15,17 @@ import { useStudioStore } from "@/stores/studio-store";
 import { preloadReferenceModel } from "@/features/surfboard/three/SurfboardModel";
 
 const STORAGE_KEY = "tts-studio-v1";
-const PARAM_KEYS = ["board", "length", "timber", "fins", "surface", "view", "compare"];
+const PARAM_KEYS = [
+  "board",
+  "length",
+  "timber",
+  "fins",
+  "finTone",
+  "finMark",
+  "surface",
+  "view",
+  "compare",
+];
 
 export function StudioHydration() {
   const hydrate = useStudioStore((state) => state.hydrate);

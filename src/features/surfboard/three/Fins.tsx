@@ -2,13 +2,16 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
-import type { FinSetupId, TimberId } from "@/features/surfboard/types";
+import type { FinSetupId, FinToneId, TimberId } from "@/features/surfboard/types";
 import { resolveFins } from "@/features/surfboard/presets/fins";
+import { FIN_TONES } from "@/features/surfboard/presets/finTones";
 import { TIMBER_PRESETS } from "@/features/surfboard/presets/timbers";
 import { getFinGeometry } from "@/features/surfboard/geometry/finGeometry";
 
 interface FinsProps {
   setup: FinSetupId;
+  tone: FinToneId;
+  mark: boolean;
   baseLength: number;
   baseWidth: number;
   timber: TimberId;
@@ -16,8 +19,52 @@ interface FinsProps {
   sampleHalfWidth: (y: number) => number | null;
 }
 
+const markTextures = new Map<"ink" | "bone", THREE.CanvasTexture>();
+
+/** A stamped wave inside a ring — drawn once per ink colour and reused. */
+function getMarkTexture(ink: "ink" | "bone") {
+  const cached = markTextures.get(ink);
+  if (cached) return cached;
+
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const stroke = ink === "ink" ? "#141618" : "#f4eede";
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle = stroke;
+    ctx.lineCap = "round";
+
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(256, 262, 206, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 26;
+    ctx.beginPath();
+    ctx.moveTo(118, 300);
+    ctx.bezierCurveTo(176, 232, 238, 232, 256, 274);
+    ctx.bezierCurveTo(274, 316, 336, 316, 394, 248);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(256, 168, 13, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  markTextures.set(ink, texture);
+  return texture;
+}
+
 export function Fins({
   setup,
+  tone,
+  mark,
   baseLength,
   baseWidth,
   timber,
@@ -25,6 +72,7 @@ export function Fins({
   sampleHalfWidth,
 }: FinsProps) {
   const geometry = getFinGeometry();
+  const bounds = geometry.boundingBox;
   const fins = useMemo(
     () =>
       resolveFins(setup, {
@@ -39,10 +87,15 @@ export function Fins({
     [setup, baseLength, baseWidth],
   );
 
+  const preset = FIN_TONES[tone];
+
   const color = useMemo(() => {
-    const preset = TIMBER_PRESETS[timber];
-    return new THREE.Color(preset.dark).lerp(new THREE.Color(preset.base), 0.18);
-  }, [timber]);
+    if (preset.color) return new THREE.Color(preset.color);
+    const timberPreset = TIMBER_PRESETS[timber];
+    return new THREE.Color(timberPreset.dark).lerp(new THREE.Color(timberPreset.base), 0.18);
+  }, [preset.color, timber]);
+
+  const markTexture = useMemo(() => (mark ? getMarkTexture(preset.ink) : null), [mark, preset.ink]);
 
   return (
     <group>
@@ -54,6 +107,10 @@ export function Fins({
         const toe = (fin.toe * Math.PI) / 180;
         const cantSign = x < 0 ? -1 : 1;
         const toeSign = x < 0 ? 1 : -1;
+        // Sit the stamp just off each real face of the extruded fin.
+        const faceMin = (bounds?.min.x ?? -0.026) * fin.chord;
+        const faceMax = (bounds?.max.x ?? 0.026) * fin.chord;
+        const markSize = fin.height * 0.32;
         return (
           <group
             key={fin.id}
@@ -68,14 +125,35 @@ export function Fins({
             >
               <meshPhysicalMaterial
                 color={color}
-                roughness={0.26}
+                roughness={preset.roughness}
                 metalness={0}
-                clearcoat={0.85}
-                clearcoatRoughness={0.12}
+                clearcoat={preset.clearcoat}
+                clearcoatRoughness={preset.clearcoatRoughness}
                 envMapIntensity={1.2}
                 side={THREE.DoubleSide}
               />
             </mesh>
+            {markTexture &&
+              [1, -1].map((side) => (
+                <mesh
+                  key={side}
+                  position={[
+                    side > 0 ? faceMax + 0.0006 : faceMin - 0.0006,
+                    fin.chord * 0.2,
+                    -fin.height * 0.36,
+                  ]}
+                  rotation={[0, (side * Math.PI) / 2, 0]}
+                  scale={markSize}
+                >
+                  <planeGeometry args={[1, 1]} />
+                  <meshBasicMaterial
+                    map={markTexture}
+                    transparent
+                    depthWrite={false}
+                    toneMapped={false}
+                  />
+                </mesh>
+              ))}
           </group>
         );
       })}

@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
   Camera,
-  Check,
   ChevronDown,
   Maximize2,
   Minimize2,
@@ -18,14 +17,14 @@ import { useUiStore } from "@/stores/ui-store";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { resetStageCamera } from "@/features/surfboard/three/CameraRig";
 import { FinSwatches } from "./FinSwatches";
-import { BOARD_PRESETS } from "@/features/surfboard/presets/boards";
+import { FinToneSwatches } from "./FinToneSwatches";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
 import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
-import { cn, formatFeetInches } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { springSoft } from "@/lib/motion";
 
-type MenuId = "length" | "fins" | "compare";
+type MenuId = "fins" | "compare";
 
 const DIMENSION_LABEL: Record<CompareDimension, string> = {
   board: "Board",
@@ -97,25 +96,35 @@ function Chip({
   );
 }
 
-function MenuOption({
+function MiniSwitch({
+  checked,
   label,
-  active,
-  onClick,
+  onChange,
 }: {
+  checked: boolean;
   label: string;
-  active: boolean;
-  onClick: () => void;
+  onChange: (next: boolean) => void;
 }) {
   return (
     <button
       type="button"
-      role="menuitemradio"
-      aria-checked={active}
-      onClick={onClick}
-      className="flex h-9 w-full items-center justify-between gap-2 rounded-[10px] px-2.5 text-[12px] text-[var(--text)] transition-colors hover:bg-[var(--surface-raised)]"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors duration-300",
+        checked ? "bg-[var(--switch-on)]" : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
+      )}
     >
-      <span className="truncate">{label}</span>
-      {active && <Check className="size-3.5 shrink-0 text-[var(--text)]" />}
+      <motion.span
+        layout
+        transition={springSoft}
+        className={cn(
+          "absolute top-[2px] size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)]",
+          checked ? "left-[20px]" : "left-[2px]",
+        )}
+      />
     </button>
   );
 }
@@ -170,8 +179,9 @@ export function ControlBar({
   const config = useStudioStore((state) => state.config);
   const compare = useStudioStore((state) => state.compare);
   const autoRotate = useStudioStore((state) => state.autoRotate);
-  const setLength = useStudioStore((state) => state.setLength);
   const setFins = useStudioStore((state) => state.setFins);
+  const setFinTone = useStudioStore((state) => state.setFinTone);
+  const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const setCompareEnabled = useStudioStore((state) => state.setCompareEnabled);
   const setCompareDimension = useStudioStore((state) => state.setCompareDimension);
   const setCompareVariant = useStudioStore((state) => state.setCompareVariant);
@@ -181,7 +191,6 @@ export function ControlBar({
   const pushToast = useUiStore((state) => state.pushToast);
   const { takeSnapshot } = useStudioActions();
 
-  const preset = BOARD_PRESETS[config.board];
   const fins = FIN_SETUP_LIST.find((item) => item.id === config.fins) ?? FIN_SETUP_LIST[0];
   const variants = getCompareVariants(compare.dimension, config);
 
@@ -220,28 +229,31 @@ export function ControlBar({
       >
         <div className="hidden items-center gap-0.5 lg:flex">
           <Chip
-            label="Length"
-            value={formatFeetInches(config.lengthIn)}
-            open={open === "length"}
-            onToggle={() => toggle("length")}
-          >
-            {preset.lengthOptions.map((length) => (
-              <MenuOption
-                key={length}
-                label={`${formatFeetInches(length)} · ${preset.name}`}
-                active={config.lengthIn === length}
-                onClick={() => pick(() => setLength(length))}
-              />
-            ))}
-          </Chip>
-
-          <Chip
             label="Fins"
             value={fins.name}
             open={open === "fins"}
             onToggle={() => toggle("fins")}
           >
-            <FinSwatches value={config.fins} onChange={setFins} className="px-1 py-3" />
+            <div className="px-1 pb-1.5">
+              <FinSwatches value={config.fins} onChange={setFins} className="gap-1 py-3" />
+              <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                Fin colour
+              </p>
+              <FinToneSwatches
+                value={config.finTone}
+                timber={config.timber}
+                onChange={setFinTone}
+                className="mt-2"
+              />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-[12px] text-[var(--text)]">Stamped mark</span>
+                <MiniSwitch
+                  checked={config.finMark}
+                  label="Stamped fin mark"
+                  onChange={() => toggleFinMark()}
+                />
+              </div>
+            </div>
           </Chip>
 
           <Chip
@@ -253,28 +265,11 @@ export function ControlBar({
             <div className="px-1.5 py-1">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[12px] text-[var(--text)]">Side by side</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={compare.enabled}
-                  aria-label="Compare two configurations"
-                  onClick={() => setCompareEnabled(!compare.enabled)}
-                  className={cn(
-                    "relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors duration-300",
-                    compare.enabled
-                      ? "bg-[var(--switch-on)]"
-                      : "bg-[color-mix(in_srgb,var(--text)_16%,transparent)]",
-                  )}
-                >
-                  <motion.span
-                    layout
-                    transition={springSoft}
-                    className={cn(
-                      "absolute top-[2px] size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)]",
-                      compare.enabled ? "left-[20px]" : "left-[2px]",
-                    )}
-                  />
-                </button>
+                <MiniSwitch
+                  checked={compare.enabled}
+                  label="Compare two configurations"
+                  onChange={setCompareEnabled}
+                />
               </div>
 
               <AnimatePresence initial={false}>

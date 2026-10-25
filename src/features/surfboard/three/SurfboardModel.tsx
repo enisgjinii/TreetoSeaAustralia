@@ -251,6 +251,8 @@ function FishModel({ config, autoRotate, interactive }: Omit<ModelProps, "positi
       <mesh ref={meshRef} geometry={fish.geometry} material={material} castShadow receiveShadow />
       <Fins
         setup={config.fins}
+        tone={config.finTone}
+        mark={config.finMark}
         baseLength={fish.baseLength}
         baseWidth={fish.baseWidth}
         timber={config.timber}
@@ -290,6 +292,8 @@ function ProceduralModel({ config, autoRotate, interactive }: Omit<ModelProps, "
       <mesh ref={meshRef} geometry={result.geometry} material={material} castShadow receiveShadow />
       <Fins
         setup={config.fins}
+        tone={config.finTone}
+        mark={config.finMark}
         baseLength={result.baseLength}
         baseWidth={result.baseWidth}
         timber={config.timber}

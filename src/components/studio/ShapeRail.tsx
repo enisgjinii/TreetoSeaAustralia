@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
-import { BOARD_LIST } from "@/features/surfboard/presets/boards";
+import { BOARD_LIST, BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { useStudioStore } from "@/stores/studio-store";
 import { BoardGlyph } from "./BoardGlyph";
 import { TimberSwatches } from "./TimberSwatches";
 import { FinishSwatches } from "./FinishSwatches";
 import { OptionSwatch } from "./OptionSwatch";
+import { LengthSlider } from "./LengthSlider";
 
 const row = "pointer-events-auto flex items-start justify-center gap-3";
 
@@ -17,6 +18,7 @@ const row = "pointer-events-auto flex items-start justify-center gap-3";
 export function ShapeRail() {
   const config = useStudioStore((state) => state.config);
   const setBoard = useStudioStore((state) => state.setBoard);
+  const setLength = useStudioStore((state) => state.setLength);
   const setTimber = useStudioStore((state) => state.setTimber);
   const setSurface = useStudioStore((state) => state.setSurface);
 
@@ -46,6 +48,20 @@ export function ShapeRail() {
               </OptionSwatch>
             );
           })}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ type: "spring", stiffness: 240, damping: 26, delay: 0.36 }}
+          className="pointer-events-auto"
+        >
+          <LengthSlider
+            options={BOARD_PRESETS[config.board].lengthOptions}
+            value={config.lengthIn}
+            onChange={setLength}
+            className="w-[168px]"
+          />
         </motion.div>
 
         <motion.div

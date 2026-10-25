@@ -11,12 +11,14 @@ import { BOARD_LIST, BOARD_PRESETS } from "@/features/surfboard/presets/boards";
 import { TIMBER_LIST } from "@/features/surfboard/presets/timbers";
 import { SURFACE_FINISH_LIST } from "@/features/surfboard/presets/finishes";
 import { FIN_SETUP_LIST } from "@/features/surfboard/presets/fins";
+import { FIN_TONES } from "@/features/surfboard/presets/finTones";
 import { COMPARE_DIMENSIONS, type CompareDimension } from "@/features/surfboard/types";
 import { getCompareVariants } from "@/lib/config";
 import { useStudioActions } from "@/hooks/useStudioActions";
 import { cn, formatFeetInches } from "@/lib/utils";
 import { fadeUp, springSoft, springSettle, stagger } from "@/lib/motion";
 import { TimberSwatches } from "./TimberSwatches";
+import { FinToneSwatches } from "./FinToneSwatches";
 
 type Option<T extends string | number> = { value: T; label: string };
 
@@ -131,6 +133,8 @@ export function Configurator({
   const setLength = useStudioStore((state) => state.setLength);
   const setTimber = useStudioStore((state) => state.setTimber);
   const setFins = useStudioStore((state) => state.setFins);
+  const setFinTone = useStudioStore((state) => state.setFinTone);
+  const toggleFinMark = useStudioStore((state) => state.toggleFinMark);
   const setSurface = useStudioStore((state) => state.setSurface);
   const setCompareEnabled = useStudioStore((state) => state.setCompareEnabled);
   const setCompareDimension = useStudioStore((state) => state.setCompareDimension);
@@ -256,6 +260,32 @@ export function Configurator({
               value={config.fins}
               options={FIN_SETUP_LIST.map((item) => ({ value: item.id, label: item.name }))}
               onChange={setFins}
+            />
+          </Row>
+
+          <div className="py-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[13px] leading-none text-[var(--text)]">Fin colour</p>
+              <p className="text-[11px] leading-none text-[var(--text-muted)]">
+                {FIN_TONES[config.finTone].name}
+              </p>
+            </div>
+            <FinToneSwatches
+              value={config.finTone}
+              timber={config.timber}
+              onChange={setFinTone}
+              className="mt-3"
+            />
+          </div>
+
+          <Row
+            label="Fin mark"
+            hint={config.finMark ? "Stamped on both faces." : "A small stamp near the base."}
+          >
+            <Switch
+              checked={config.finMark}
+              label="Stamped fin mark"
+              onChange={() => toggleFinMark()}
             />
           </Row>
         </motion.div>

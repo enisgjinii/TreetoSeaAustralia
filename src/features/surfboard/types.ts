@@ -7,6 +7,9 @@ export type TimberId = (typeof TIMBER_IDS)[number];
 export const FIN_SETUP_IDS = ["twin", "thruster", "quad"] as const;
 export type FinSetupId = (typeof FIN_SETUP_IDS)[number];
 
+export const FIN_TONE_IDS = ["timber", "ink", "bone", "ocean"] as const;
+export type FinToneId = (typeof FIN_TONE_IDS)[number];
+
 export const SURFACE_FINISH_IDS = ["oil", "satin", "gloss"] as const;
 export type SurfaceFinishId = (typeof SURFACE_FINISH_IDS)[number];
 
@@ -24,6 +27,8 @@ export interface BoardConfig {
   lengthIn: number;
   timber: TimberId;
   fins: FinSetupId;
+  finTone: FinToneId;
+  finMark: boolean;
   surface: SurfaceFinishId;
 }
 
