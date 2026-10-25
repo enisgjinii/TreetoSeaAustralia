@@ -1,0 +1,234 @@
+"use client";
+
+import { create } from "zustand";
+import type {
+  BoardConfig,
+  BoardId,
+  CameraPreset,
+  CompareDimension,
+  CompareState,
+  FinSetupId,
+  HotspotId,
+  SurfaceFinishId,
+  TimberId,
+} from "@/features/surfboard/types";
+import { BOARD_PRESETS, getClosestLength, getDefaultLength } from "@/features/surfboard/presets/boards";
+import {
+  DEFAULT_COMPARE,
+  DEFAULT_CONFIG,
+  DEFAULT_VIEW,
+  getCompareVariants,
+  getDefaultCompareVariant,
+  normalizeCompare,
+  normalizeConfig,
+} from "@/lib/config";
+
+interface StudioState {
+  config: BoardConfig;
+  view: CameraPreset;
+  hotspot: HotspotId | null;
+  hotspotReturnView: CameraPreset;
+  compare: CompareState;
+  autoRotate: boolean;
+  detailsVisible: boolean;
+  hydrated: boolean;
+  setBoard: (board: BoardId) => void;
+  setLength: (lengthIn: number) => void;
+  setTimber: (timber: TimberId) => void;
+  setFins: (fins: FinSetupId) => void;
+  setSurface: (surface: SurfaceFinishId) => void;
+  setView: (view: CameraPreset) => void;
+  openHotspot: (hotspot: HotspotId) => void;
+  closeHotspot: () => void;
+  toggleAutoRotate: () => void;
+  toggleDetails: () => void;
+  toggleCompare: () => void;
+  setCompareEnabled: (enabled: boolean) => void;
+  setCompareDimension: (dimension: CompareDimension) => void;
+  setCompareVariant: (variant: string) => void;
+  reset: () => void;
+  hydrate: (payload: {
+    config: BoardConfig;
+    view: CameraPreset;
+    compare: CompareState;
+  }) => void;
+}
+
+export const useStudioStore = create<StudioState>((set, get) => ({
+  config: DEFAULT_CONFIG,
+  view: DEFAULT_VIEW,
+  hotspot: null,
+  hotspotReturnView: DEFAULT_VIEW,
+  compare: DEFAULT_COMPARE,
+  autoRotate: false,
+  detailsVisible: true,
+  hydrated: false,
+
+  setBoard: (board) => {
+    const { config, compare } = get();
+    const preset = BOARD_PRESETS[board];
+    const nextConfig = normalizeConfig({
+      ...config,
+      board,
+      lengthIn: getDefaultLength(board),
+      fins: preset.defaultFins,
+    });
+    set({
+      config: nextConfig,
+      hotspot: null,
+      view: "hero",
+      compare: normalizeCompare(compare, nextConfig),
+    });
+  },
+
+  setLength: (lengthIn) => {
+    const { config, compare } = get();
+    const nextConfig = normalizeConfig({ ...config, lengthIn });
+    set({
+      config: nextConfig,
+      hotspot: null,
+      compare: normalizeCompare(compare, nextConfig),
+    });
+  },
+
+  setTimber: (timber) => {
+    const { config, compare } = get();
+    const nextConfig = { ...config, timber };
+    set({ config: nextConfig, compare: normalizeCompare(compare, nextConfig) });
+  },
+
+  setFins: (fins) => {
+    const { config, compare } = get();
+    const nextConfig = { ...config, fins };
+    set({ config: nextConfig, compare: normalizeCompare(compare, nextConfig) });
+  },
+
+  setSurface: (surface) => {
+    const { config } = get();
+    set({ config: { ...config, surface } });
+  },
+
+  setView: (view) => {
+    set({
+      view,
+      hotspot: view === "detail" ? get().hotspot : null,
+      autoRotate: false,
+    });
+  },
+
+  openHotspot: (hotspot) => {
+    const { view } = get();
+    set({
+      hotspot,
+      hotspotReturnView: view === "detail" ? get().hotspotReturnView : view,
+      view: "detail",
+      autoRotate: false,
+      detailsVisible: true,
+    });
+  },
+
+  closeHotspot: () => {
+    const { hotspotReturnView } = get();
+    set({
+      hotspot: null,
+      view: hotspotReturnView === "detail" ? "hero" : hotspotReturnView,
+      autoRotate: false,
+    });
+  },
+
+  toggleAutoRotate: () => set((state) => ({ autoRotate: !state.autoRotate })),
+
+  toggleDetails: () => set((state) => ({ detailsVisible: !state.detailsVisible })),
+
+  toggleCompare: () => {
+    const { compare, config } = get();
+    if (compare.enabled) {
+      set({ compare: { ...compare, enabled: false }, autoRotate: false });
+      return;
+    }
+    const dimension = compare.dimension;
+    const variant = getDefaultCompareVariant(dimension, config);
+    set({
+      compare: { enabled: true, dimension, variant },
+      view: dimension === "timber" ? "deck" : dimension === "fins" ? "bottom" : "hero",
+      hotspot: null,
+      autoRotate: false,
+    });
+  },
+
+  setCompareEnabled: (enabled) => {
+    const { compare, config } = get();
+    if (!enabled) {
+      set({ compare: { ...compare, enabled: false }, view: "hero", hotspot: null, autoRotate: false });
+      return;
+    }
+    const variant = getDefaultCompareVariant(compare.dimension, config);
+    set({
+      compare: { ...compare, enabled: true, variant },
+      view: compare.dimension === "timber" ? "deck" : compare.dimension === "fins" ? "bottom" : "hero",
+      hotspot: null,
+      autoRotate: false,
+    });
+  },
+
+  setCompareDimension: (dimension) => {
+    const { compare, config } = get();
+    const variant = getDefaultCompareVariant(dimension, config);
+    set({
+      compare: { enabled: true, dimension, variant },
+      view: dimension === "timber" ? "deck" : dimension === "fins" ? "bottom" : "hero",
+      hotspot: null,
+      autoRotate: false,
+    });
+  },
+
+  setCompareVariant: (variant) => {
+    const { compare, config } = get();
+    const valid = getCompareVariants(compare.dimension, config).some(
+      (item) => item.value === variant,
+    );
+    if (!valid) return;
+    set({ compare: { ...compare, enabled: true, variant }, autoRotate: false });
+  },
+
+  reset: () => {
+    set({
+      config: DEFAULT_CONFIG,
+      view: DEFAULT_VIEW,
+      hotspot: null,
+      hotspotReturnView: DEFAULT_VIEW,
+      compare: DEFAULT_COMPARE,
+      autoRotate: false,
+      detailsVisible: true,
+    });
+  },
+
+  hydrate: ({ config, view, compare }) => {
+    const normalized = normalizeConfig(config);
+    set({
+      config: normalized,
+      view,
+      compare: normalizeCompare(compare, normalized),
+      hydrated: true,
+    });
+  },
+}));
+
+export function selectCurrentDimensions(state: StudioState) {
+  const preset = BOARD_PRESETS[state.config.board];
+  const scale = state.config.lengthIn / preset.baseLengthIn;
+  return {
+    lengthIn: state.config.lengthIn,
+    widthIn: preset.baseWidthIn * scale,
+    thicknessIn: preset.baseThicknessIn * scale,
+    scale,
+  };
+}
+
+export function selectIsCompare(state: StudioState) {
+  return state.compare.enabled;
+}
+
+export function getClosestValidLength(board: BoardId, lengthIn: number) {
+  return getClosestLength(board, lengthIn);
+}
